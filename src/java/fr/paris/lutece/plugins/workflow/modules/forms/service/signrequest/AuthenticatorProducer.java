@@ -33,28 +33,89 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest;
 
+import org.apache.commons.lang3.StringUtils;
+import org.eclipse.microprofile.config.ConfigProvider;
+
+import fr.paris.lutece.portal.service.util.CryptoService;
 import fr.paris.lutece.util.signrequest.AbstractPrivateKeyAuthenticator;
 import fr.paris.lutece.util.signrequest.cdi.AbstractSignRequestAuthenticatorProducer;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Named;
 
+/**
+ * Produces the authenticators that sign the links of the complete and resubmit form response tasks.
+ * <p>
+ * The key of a signature is cfg.privateKey when the site sets one. Otherwise, and for the former public default
+ * "change me", it is derived from the secret key of the site (CryptoService): it is never a value anyone can read in
+ * the sources, and all the instances of a site share it.
+ */
 @ApplicationScoped
 public class AuthenticatorProducer extends AbstractSignRequestAuthenticatorProducer
 {
-	@Produces
+    static final String LEGACY_PUBLIC_PRIVATE_KEY = "change me";
+    private static final String CONFIG_PRIVATE_KEY = ".cfg.privateKey";
+    private static final String PREFIX_RESUBMIT = "workflow-forms.resubmitFormResponseRequestAuthenticator";
+    private static final String PREFIX_COMPLETE = "workflow-forms.completeFormResponseRequestAuthenticator";
+
+    @Produces
     @ApplicationScoped
-    @Named( "workflow-forms.resubmitFormResponseRequestAuthenticator" )
+    @Named( PREFIX_RESUBMIT )
     public AbstractPrivateKeyAuthenticator produceResubmitFormResponseRequestAuthenticator( )
     {
-		return (AbstractPrivateKeyAuthenticator) produceRequestAuthenticator( "workflow-forms.resubmitFormResponseRequestAuthenticator" );
+        return produceWithSecretKey( PREFIX_RESUBMIT );
     }
 
-	@Produces
+    @Produces
     @ApplicationScoped
-    @Named( "workflow-forms.completeFormResponseRequestAuthenticator" )
+    @Named( PREFIX_COMPLETE )
     public AbstractPrivateKeyAuthenticator produceCompleteFormResponseRequestAuthenticator( )
     {
-        return (AbstractPrivateKeyAuthenticator) produceRequestAuthenticator( "workflow-forms.completeFormResponseRequestAuthenticator" );
+        return produceWithSecretKey( PREFIX_COMPLETE );
+    }
+
+    /**
+     * Produces the authenticator of a configuration prefix, and gives it a key derived from the secret key of the site
+     * when its configuration holds none or the former public default.
+     *
+     * @param strConfigPrefix
+     *            the configuration prefix of the authenticator
+     * @return the authenticator
+     */
+    private AbstractPrivateKeyAuthenticator produceWithSecretKey( String strConfigPrefix )
+    {
+        AbstractPrivateKeyAuthenticator authenticator = (AbstractPrivateKeyAuthenticator) produceRequestAuthenticator( strConfigPrefix );
+        String strConfiguredKey = ConfigProvider.getConfig( ).getOptionalValue( strConfigPrefix + CONFIG_PRIVATE_KEY, String.class ).orElse( null );
+
+        authenticator.setPrivateKey( resolvePrivateKey( strConfiguredKey, strConfigPrefix ) );
+
+        return authenticator;
+    }
+
+    /**
+     * Gives the key of the signatures of an authenticator: the key the site configured, or a key derived from the
+     * secret key of the site when it configured none or kept the former public default.
+     *
+     * @param strConfiguredKey
+     *            the configured key
+     * @param strConfigPrefix
+     *            the configuration prefix of the authenticator
+     * @return the key
+     */
+    static String resolvePrivateKey( String strConfiguredKey, String strConfigPrefix )
+    {
+        return isPublicKey( strConfiguredKey ) ? CryptoService.hmacSHA256( strConfigPrefix ) : strConfiguredKey;
+    }
+
+    /**
+     * Tells whether a configured key cannot sign anything: none, or the default the module used to ship.
+     *
+     * @param strConfiguredKey
+     *            the configured key
+     * @return true if the key is missing or public
+     */
+    static boolean isPublicKey( String strConfiguredKey )
+    {
+        return StringUtils.isBlank( strConfiguredKey ) || LEGACY_PUBLIC_PRIVATE_KEY.equals( strConfiguredKey.trim( ) );
     }
 }
