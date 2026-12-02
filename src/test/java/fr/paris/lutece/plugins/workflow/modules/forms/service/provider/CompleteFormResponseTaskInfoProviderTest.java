@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
@@ -48,14 +49,34 @@ import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistoryService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.test.LuteceTestCase;
+import fr.paris.lutece.test.mocks.MockHttpServletRequest;
+import fr.paris.lutece.util.signrequest.AbstractPrivateKeyAuthenticator;
+import fr.paris.lutece.util.signrequest.RequestHashAuthenticator;
+import fr.paris.lutece.util.signrequest.security.Sha1HashService;
 
 /**
- * Without base url, the url of the task is left empty instead of failing the action that uses its markers
+ * Without base url, the url of the task is left empty instead of failing the action that uses its markers. With one, the link is signed by the
+ * authenticator of its page.
  */
 public class CompleteFormResponseTaskInfoProviderTest extends LuteceTestCase
 {
+    private static final List<String> SIGNATURE_ELEMENTS = List.of( "id_history", "id_task" );
+
     private static class TestProvider extends AbstractCompleteFormResponseTaskInfoProvider
     {
+        private final AbstractPrivateKeyAuthenticator _authenticator;
+
+        TestProvider( AbstractPrivateKeyAuthenticator authenticator )
+        {
+            _authenticator = authenticator;
+        }
+
+        @Override
+        protected AbstractPrivateKeyAuthenticator getRequestAuthenticator( )
+        {
+            return _authenticator;
+        }
+
         @Override
         public String getPageName( )
         {
@@ -100,13 +121,7 @@ public class CompleteFormResponseTaskInfoProviderTest extends LuteceTestCase
         assumeTrue( StringUtils.isBlank( AppPropertiesService.getProperty( "lutece.base.url" ) )
                 && StringUtils.isBlank( AppPropertiesService.getProperty( "lutece.prod.url" ) ) );
 
-        TestProvider provider = new TestProvider( );
-        IResourceHistoryService resourceHistoryService = (IResourceHistoryService) Proxy.newProxyInstance( getClass( ).getClassLoader( ), new Class<?> [ ] {
-                IResourceHistoryService.class
-        }, ( proxy, method, args ) -> "findByPrimaryKey".equals( method.getName( ) ) ? new ResourceHistory( ) : null );
-        Field field = AbstractCompleteFormResponseTaskInfoProvider.class.getDeclaredField( "_resourceHistoryService" );
-        field.setAccessible( true );
-        field.set( provider, resourceHistoryService );
+        TestProvider provider = newProvider( authenticator( "key of the page" ) );
 
         String strJson = provider.getTaskResourceInfo( 1, 2, null );
 
@@ -114,5 +129,48 @@ public class CompleteFormResponseTaskInfoProviderTest extends LuteceTestCase
         assertEquals( "", json.get( "url" ).asText( ) );
         assertEquals( "message", json.get( "msg" ).asText( ) );
         assertEquals( "entries", json.get( "entries" ).asText( ) );
+    }
+
+    @Test
+    public void testLinkIsSignedByTheAuthenticatorOfThePage( ) throws Exception
+    {
+        // the base url is built from the request
+        assumeTrue( !Boolean.parseBoolean( AppPropertiesService.getProperty( "workflow-forms.base_url.use_property" ) ) );
+
+        TestProvider provider = newProvider( authenticator( "key of the page" ) );
+
+        String strJson = provider.getTaskResourceInfo( 1, 2, new MockHttpServletRequest( ) );
+        String strUrl = new ObjectMapper( ).readTree( strJson ).get( "url" ).asText( );
+        assertTrue( StringUtils.isNotBlank( strUrl ) );
+
+        // the request the user sends by following the link
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        for ( String strParameter : StringUtils.substringAfter( strUrl, "?" ).split( "&" ) )
+        {
+            request.addParameter( StringUtils.substringBefore( strParameter, "=" ), StringUtils.substringAfter( strParameter, "=" ) );
+        }
+
+        assertEquals( "1", request.getParameter( "id_history" ) );
+        assertEquals( "2", request.getParameter( "id_task" ) );
+        assertTrue( authenticator( "key of the page" ).isRequestAuthenticated( request ) );
+        assertFalse( authenticator( "key of another page" ).isRequestAuthenticated( request ) );
+    }
+
+    private static AbstractPrivateKeyAuthenticator authenticator( String strKey )
+    {
+        return new RequestHashAuthenticator( new Sha1HashService( ), SIGNATURE_ELEMENTS, strKey );
+    }
+
+    private TestProvider newProvider( AbstractPrivateKeyAuthenticator authenticator ) throws Exception
+    {
+        TestProvider provider = new TestProvider( authenticator );
+        IResourceHistoryService resourceHistoryService = (IResourceHistoryService) Proxy.newProxyInstance( getClass( ).getClassLoader( ), new Class<?> [ ] {
+                IResourceHistoryService.class
+        }, ( proxy, method, args ) -> "findByPrimaryKey".equals( method.getName( ) ) ? new ResourceHistory( ) : null );
+        Field field = AbstractCompleteFormResponseTaskInfoProvider.class.getDeclaredField( "_resourceHistoryService" );
+        field.setAccessible( true );
+        field.set( provider, resourceHistoryService );
+
+        return provider;
     }
 }

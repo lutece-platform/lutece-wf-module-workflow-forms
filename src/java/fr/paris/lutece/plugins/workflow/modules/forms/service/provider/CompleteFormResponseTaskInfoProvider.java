@@ -47,8 +47,10 @@ import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.CompleteFormResponse;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.ICompleteFormResponseDAO;
 import fr.paris.lutece.plugins.workflow.modules.forms.service.ICompleteFormResponseService;
+import fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest.CompleteFormResponseRequestAuthenticatorService;
 import fr.paris.lutece.plugins.workflow.utils.WorkflowUtils;
 import fr.paris.lutece.plugins.workflowcore.business.task.ITaskType;
+import fr.paris.lutece.util.signrequest.AbstractPrivateKeyAuthenticator;
 
 @ApplicationScoped
 @Named( "workflow-forms.completeFormResponseTaskInfoProvider" )
@@ -115,5 +117,11 @@ public class CompleteFormResponseTaskInfoProvider extends AbstractCompleteFormRe
     public String getPageName( )
     {
         return PAGE_NAME;
+    }
+
+    @Override
+    protected AbstractPrivateKeyAuthenticator getRequestAuthenticator( )
+    {
+        return CompleteFormResponseRequestAuthenticatorService.getRequestAuthenticator( );
     }
 }

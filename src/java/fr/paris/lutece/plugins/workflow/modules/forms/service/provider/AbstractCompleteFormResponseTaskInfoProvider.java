@@ -44,7 +44,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.commons.lang3.StringUtils;
 
-import fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest.ResubmitFormResponseRequestAuthenticatorService;
 import fr.paris.lutece.plugins.workflow.service.WorkflowPlugin;
 import fr.paris.lutece.plugins.workflow.service.taskinfo.AbstractTaskInfoProvider;
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
@@ -53,6 +52,7 @@ import fr.paris.lutece.portal.service.content.XPageAppService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.util.signrequest.AbstractPrivateKeyAuthenticator;
 import fr.paris.lutece.util.url.UrlItem;
 
 public abstract class AbstractCompleteFormResponseTaskInfoProvider extends AbstractTaskInfoProvider
@@ -80,6 +80,14 @@ public abstract class AbstractCompleteFormResponseTaskInfoProvider extends Abstr
     }
 
     public abstract String getPageName( );
+
+    /**
+     * Get the authenticator that signs the link of the task: the one the page of the link ({@link #getPageName( )}) checks the request with. Each
+     * page has its own authenticator and its own key, a link signed by another one is refused.
+     *
+     * @return the authenticator of the page of the task
+     */
+    protected abstract AbstractPrivateKeyAuthenticator getRequestAuthenticator( );
 
     @Override
     public String getTaskResourceInfo( int nIdHistory, int nIdTask, HttpServletRequest request )
@@ -133,7 +141,7 @@ public abstract class AbstractCompleteFormResponseTaskInfoProvider extends Abstr
         listElements.add( Integer.toString( nIdTask ) );
 
         String strTimestamp = Long.toString( new Date( ).getTime( ) );
-        String strSignature = ResubmitFormResponseRequestAuthenticatorService.getRequestAuthenticator( ).buildSignature( listElements, strTimestamp );
+        String strSignature = getRequestAuthenticator( ).buildSignature( listElements, strTimestamp );
 
         StringBuilder sbUrl = new StringBuilder( strBaseUrl );
 
