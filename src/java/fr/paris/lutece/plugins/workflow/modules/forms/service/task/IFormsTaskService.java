@@ -280,7 +280,8 @@ public interface IFormsTaskService
 
     /**
      * Expand a list of questions selected for correction/completion with all the questions and groups that are
-     * conditionally displayed depending on them.
+     * conditionally displayed depending on them. The questions displayed in the back office only are left out, the chosen ones as the
+     * conditional targets: the pages of the complete and resubmit tasks are front office pages.
      *
      * @param listQuestion
      *            the initial list of questions to edit

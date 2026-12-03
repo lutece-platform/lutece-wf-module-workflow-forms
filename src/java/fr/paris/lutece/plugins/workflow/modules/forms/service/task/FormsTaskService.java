@@ -820,10 +820,12 @@ public class FormsTaskService implements IFormsTaskService
     public List<Question> expandWithConditionalTargetQuestions( List<Question> listQuestion )
     {
         final Map<Integer, Question> mapResult = new LinkedHashMap<>( );
-        listQuestion.forEach( q -> mapResult.put( q.getId( ), q ) );
+        // the pages of the link are front office pages: a question displayed in the back office only is never read nor written there, whether
+        // the agent chose it or it is the target of a conditional display
+        listQuestion.stream( ).filter( q -> !isOnlyDisplayedInBackOffice( q ) ).forEach( q -> mapResult.put( q.getId( ), q ) );
 
         // handle potential recursive controlling
-        final Deque<Question> toProcess = new ArrayDeque<>( listQuestion );
+        final Deque<Question> toProcess = new ArrayDeque<>( mapResult.values( ) );
 
         while ( !toProcess.isEmpty( ) )
         {
@@ -837,7 +839,7 @@ public class FormsTaskService implements IFormsTaskService
                 }
                 for ( final Question target : resolveTargetQuestions( control.getIdControlTarget( ) ) )
                 {
-                    if ( mapResult.putIfAbsent( target.getId( ), target ) == null )
+                    if ( !isOnlyDisplayedInBackOffice( target ) && mapResult.putIfAbsent( target.getId( ), target ) == null )
                     {
                         toProcess.add( target );
                     }
@@ -845,6 +847,18 @@ public class FormsTaskService implements IFormsTaskService
             }
         }
         return new ArrayList<>( mapResult.values( ) );
+    }
+
+    /**
+     * Whether a question is displayed in the back office only (the "only displayed in back office" flag of its entry)
+     *
+     * @param question
+     *            the question
+     * @return true if its entry is displayed in the back office only
+     */
+    static boolean isOnlyDisplayedInBackOffice( Question question )
+    {
+        return question != null && question.getEntry( ) != null && question.getEntry( ).isOnlyDisplayInBack( );
     }
 
     /**
