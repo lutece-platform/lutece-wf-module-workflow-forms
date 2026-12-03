@@ -37,6 +37,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import org.apache.commons.lang3.StringUtils;
+
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -47,6 +49,7 @@ import fr.paris.lutece.plugins.forms.business.FormResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponseStep;
 import fr.paris.lutece.plugins.forms.service.FormService;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
+import fr.paris.lutece.plugins.genericattributes.service.file.GenericAttributeFileService;
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistoryService;
@@ -54,10 +57,7 @@ import fr.paris.lutece.plugins.workflowcore.service.resource.ResourceHistoryServ
 import fr.paris.lutece.plugins.workflowcore.service.task.SimpleTask;
 import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
-import fr.paris.lutece.portal.service.file.FileServiceException;
-import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 
 @Dependent
 @Named( "workflow-forms.duplicateFormResponseTask" )
@@ -75,8 +75,7 @@ public class DuplicateFormResponseTask extends SimpleTask
     private FormService _formService;
 	
 	@Inject
-	@Named( "defaultDatabaseFileStoreProvider" )
-	private IFileStoreServiceProvider _fileStoreService;
+	private GenericAttributeFileService _genericAttributeFileService;
 	
 	private final IFormsTaskService _formsTaskService;
 	
@@ -179,7 +178,7 @@ public class DuplicateFormResponseTask extends SimpleTask
 		responseDuplicate.setEntry( response.getEntry( ) );
 		if ( response.getFile( ) != null )
 		{
-			File duplicateFile = duplicateFile( response.getFile( ).getFileKey( ) );
+			File duplicateFile = duplicateFile( response.getFile( ) );
 			
 			if ( duplicateFile == null )
 			{
@@ -199,15 +198,17 @@ public class DuplicateFormResponseTask extends SimpleTask
 		return responseDuplicate;
 	}
 
-	private File duplicateFile( String strFileKey )
+	/**
+	 * Duplicate the file of a response. The file is read through the file store provider kept with the response, and its copy is
+	 * stored by the same provider.
+	 * 
+	 * @param responseFile
+	 *            the file of the response, with its key and its provider
+	 * @return the copy, or null if the file cannot be read
+	 */
+	private File duplicateFile( File responseFile )
 	{
-		File file;
-		try {
-			file = _fileStoreService.getFile( strFileKey );
-		} catch (FileServiceException e) {
-			AppLogService.error(e);
-			return null;
-		}
+		File file = _genericAttributeFileService.load( responseFile.getFileKey( ), responseFile.getOrigin( ) );
 		
 		if ( file == null )
 		{
@@ -226,7 +227,7 @@ public class DuplicateFormResponseTask extends SimpleTask
 		fileDuplicate.setExtension( file.getExtension( ) );
 		fileDuplicate.setFileKey( file.getFileKey( ) );
 		fileDuplicate.setMimeType( file.getMimeType( ) );
-		fileDuplicate.setOrigin( file.getOrigin( ) );
+		fileDuplicate.setOrigin( StringUtils.isNotEmpty( responseFile.getOrigin( ) ) ? responseFile.getOrigin( ) : file.getOrigin( ) );
 		fileDuplicate.setPhysicalFile( physicalFileDuplicate );
 		fileDuplicate.setSize( file.getSize( ) );
 		fileDuplicate.setTitle( file.getTitle( ) );
