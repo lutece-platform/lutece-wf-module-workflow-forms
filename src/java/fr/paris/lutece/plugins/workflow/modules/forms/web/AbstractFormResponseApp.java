@@ -46,6 +46,7 @@ import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.AbstractCompleteFormResponse;
 import fr.paris.lutece.plugins.workflow.modules.forms.service.task.IFormsTaskService;
+import fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest.FormResponseLinkSignature;
 import fr.paris.lutece.portal.service.message.SiteMessage;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.plugin.Plugin;
@@ -98,7 +99,8 @@ public abstract class AbstractFormResponseApp<R extends AbstractCompleteFormResp
     public XPage getPage( HttpServletRequest request, int nMode, Plugin plugin ) throws UserNotSignedException, SiteMessageException
     {
         XPage page = null;
-        if ( !getRequestAuthenticator( ).isRequestAuthenticated( request ) )
+        // signature of the canonical ids, separated: see FormResponseLinkSignature
+        if ( !FormResponseLinkSignature.isRequestAuthenticated( getRequestAuthenticator( ), request ) )
         {
             // Throws Exception
             _formsTaskService.setSiteMessage( request, Messages.USER_ACCESS_DENIED, SiteMessage.TYPE_STOP, request.getParameter( PARAMETER_URL_RETURN ) );

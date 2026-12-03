@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest.FormResponseLinkSignature;
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistoryService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -152,8 +153,8 @@ public class CompleteFormResponseTaskInfoProviderTest extends LuteceTestCase
 
         assertEquals( "1", request.getParameter( "id_history" ) );
         assertEquals( "2", request.getParameter( "id_task" ) );
-        assertTrue( authenticator( "key of the page" ).isRequestAuthenticated( request ) );
-        assertFalse( authenticator( "key of another page" ).isRequestAuthenticated( request ) );
+        assertTrue( FormResponseLinkSignature.isRequestAuthenticated( authenticator( "key of the page" ), request ) );
+        assertFalse( FormResponseLinkSignature.isRequestAuthenticated( authenticator( "key of another page" ), request ) );
     }
 
     private static AbstractPrivateKeyAuthenticator authenticator( String strKey )

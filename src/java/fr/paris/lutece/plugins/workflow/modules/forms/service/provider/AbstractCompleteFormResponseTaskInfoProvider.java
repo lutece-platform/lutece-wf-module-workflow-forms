@@ -33,9 +33,7 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service.provider;
 
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,6 +42,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.commons.lang3.StringUtils;
 
+import fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest.FormResponseLinkSignature;
 import fr.paris.lutece.plugins.workflow.service.WorkflowPlugin;
 import fr.paris.lutece.plugins.workflow.service.taskinfo.AbstractTaskInfoProvider;
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
@@ -136,12 +135,9 @@ public abstract class AbstractCompleteFormResponseTaskInfoProvider extends Abstr
      */
     private String buildInfoUrl( String strBaseUrl, int nIdHistory, int nIdTask )
     {
-        List<String> listElements = new ArrayList<>( );
-        listElements.add( Integer.toString( nIdHistory ) );
-        listElements.add( Integer.toString( nIdTask ) );
-
         String strTimestamp = Long.toString( new Date( ).getTime( ) );
-        String strSignature = getRequestAuthenticator( ).buildSignature( listElements, strTimestamp );
+        // both ids signed as one element, separated: a link is valid for exactly one (id_history, id_task)
+        String strSignature = FormResponseLinkSignature.buildSignature( getRequestAuthenticator( ), nIdHistory, nIdTask, strTimestamp );
 
         StringBuilder sbUrl = new StringBuilder( strBaseUrl );
 

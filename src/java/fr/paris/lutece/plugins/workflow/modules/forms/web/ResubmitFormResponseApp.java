@@ -53,6 +53,7 @@ import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.plugins.forms.web.entrytype.DisplayType;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.ResubmitFormResponse;
 import fr.paris.lutece.plugins.workflow.modules.forms.service.IResubmitFormResponseService;
+import fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest.FormResponseLinkSignature;
 import fr.paris.lutece.plugins.workflow.modules.forms.service.signrequest.ResubmitFormResponseRequestAuthenticatorService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.message.SiteMessage;
@@ -94,7 +95,8 @@ public class ResubmitFormResponseApp extends AbstractFormResponseApp<ResubmitFor
     public XPage getPage( HttpServletRequest request, int nMode, Plugin plugin ) throws UserNotSignedException, SiteMessageException
     {
         XPage page = null;
-        if ( !getRequestAuthenticator( ).isRequestAuthenticated( request ) )
+        // signature of the canonical ids, separated: see FormResponseLinkSignature
+        if ( !FormResponseLinkSignature.isRequestAuthenticated( getRequestAuthenticator( ), request ) )
         {
             // Throws Exception
             _formsTaskService.setSiteMessage( request, Messages.USER_ACCESS_DENIED, SiteMessage.TYPE_STOP, request.getParameter( PARAMETER_URL_RETURN ) );
