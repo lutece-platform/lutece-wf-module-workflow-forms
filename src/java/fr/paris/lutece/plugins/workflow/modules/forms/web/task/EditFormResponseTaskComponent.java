@@ -310,17 +310,18 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
         EditFormResponseConfigValue configValue = getConfigValue( request, task );
 
         Map<String, Object> model = new HashMap<>( );
-        model.put( MARK_FORM_LIST, FormHome.getFormsReferenceList( ) );
+        // only the forms the administrator may modify in plugin-forms (RBAC MODIFY and workgroup)
+        model.put( MARK_FORM_LIST, TaskFormAccess.getAuthorizedForms( request ) );
         model.put( MARK_MAPPING_LIST, config.getListConfigValues( ) );
         model.put( MARK_MULTIFORM, config.isMultiform( ) );
         model.put( MARK_CODE_LIST, _editFormResponseTaskService.selectAllTechnicalCode( isTaskBo( ) ) );
 
-        if ( configValue.getForm( ) != null )
+        if ( TaskFormAccess.isFormAuthorized( configValue.getForm( ), request ) )
         {
             model.put( MARK_ID_FORM, configValue.getForm( ).getId( ) );
             model.put( MARK_STEP_LIST, StepHome.getStepReferenceListByForm( configValue.getForm( ).getId( ) ) );
         }
-        if ( configValue.getStep( ) != null )
+        if ( configValue.getStep( ) != null && TaskFormAccess.isFormAuthorized( configValue.getForm( ), request ) )
         {
             model.put( MARK_ID_STEP, configValue.getStep( ).getId( ) );
             model.put( MARK_QUESTION_LIST, getQuestionReferenceList( configValue.getStep( ).getId( ) ) );
@@ -394,14 +395,18 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
                 break;
             case ACTION_SELECT_FORM:
                 configValue = new EditFormResponseConfigValue( );
-                configValue.setForm( FormHome.findByPrimaryKey( Integer.valueOf( request.getParameter( PARAMETER_FORM ) ) ) );
+                configValue.setForm( TaskFormAccess.getAuthorizedForm( request.getParameter( PARAMETER_FORM ), request ) );
                 break;
             case ACTION_SELECT_STEP:
-                configValue.setStep( StepHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_STEP ) ) ) );
+                configValue.setStep( TaskFormAccess.isFormAuthorized( configValue.getForm( ), request )
+                        ? TaskFormAccess.getStepOfForm( request.getParameter( PARAMETER_STEP ), configValue.getForm( ) )
+                        : null );
                 configValue.setQuestion( null );
                 break;
             case ACTION_SELECT_QUESTION:
-                configValue.setQuestion( QuestionHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_QUESTION ) ) ) );
+                configValue.setQuestion( TaskFormAccess.isFormAuthorized( configValue.getForm( ), request )
+                        ? TaskFormAccess.getQuestionOfStep( request.getParameter( PARAMETER_QUESTION ), configValue.getStep( ) )
+                        : null );
                 if ( configValue.getQuestion( ) != null )
                 {
                 	config.addConfigValue( configValue );
