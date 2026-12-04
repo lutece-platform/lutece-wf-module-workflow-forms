@@ -36,8 +36,10 @@ package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
@@ -55,8 +57,12 @@ import fr.paris.lutece.plugins.forms.business.QuestionHome;
 import fr.paris.lutece.plugins.forms.business.Step;
 import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.plugins.forms.service.FormResponseService;
+import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.Field;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
+import fr.paris.lutece.plugins.genericattributes.service.entrytype.AbstractEntryTypeCheckBox;
+import fr.paris.lutece.plugins.genericattributes.service.entrytype.AbstractEntryTypeSelectOrder;
+import fr.paris.lutece.plugins.genericattributes.service.entrytype.EntryTypeServiceManager;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseConfig;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseConfigValue;
@@ -123,9 +129,11 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
             return;
         }
         
-        List<FormQuestionResponse> listFormQuestionResponse = FormQuestionResponseHome
-                .getFormQuestionResponseListByFormResponse( formResponse.getId( ) );
+        List<FormQuestionResponse> listFormQuestionResponse = new ArrayList<>( FormQuestionResponseHome
+                .getFormQuestionResponseListByFormResponse( formResponse.getId( ) ) );
         List<FormQuestionResponse> listFormQuestionResponseToSave = new ArrayList<>( );
+        // the responses an earlier configured value already wrote on : a later value of the same question adds to them instead of replacing
+        Set<FormQuestionResponse> setWritten = Collections.newSetFromMap( new IdentityHashMap<>( ) );
         for ( EditFormResponseConfigValue configValue : configValueList )
         {
             // the whole list is filtered again for each configured value : narrowing the list being iterated left the second value and the ones
@@ -155,9 +163,8 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
                     listMatching = listFormQuestionResponse.stream( ).filter( fqr -> fqr.getQuestion( ).getId( ) == configValue.getQuestion( ).getId( ) )
                             .collect( Collectors.toList( ) );
                 }
-            FormQuestionResponse questionResponse = listMatching.isEmpty( ) ? null : listMatching.get( 0 );
 
-            if ( questionResponse == null )
+            if ( listMatching.isEmpty( ) )
             {
                 Question question = findQuestion( configValue, config.isMultiform( ), formResponse );
 
@@ -172,26 +179,36 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
                     continue;
                 }
 
-                questionResponse = new FormQuestionResponse( );
+                FormQuestionResponse questionResponse = new FormQuestionResponse( );
                 Response response = new Response( );
                 response.setEntry( question.getEntry( ) );
                 questionResponse.setQuestion( question );
                 questionResponse.setIdStep( question.getIdStep( ) );
-                questionResponse.setEntryResponse( Arrays.asList( response ) );
+                questionResponse.setEntryResponse( new ArrayList<>( Arrays.asList( response ) ) );
                 questionResponse.setIdFormResponse( formResponse.getId( ) );
+                // kept with the others, so that a later value of the same question finds it instead of building a second one
+                listFormQuestionResponse.add( questionResponse );
+                listMatching = Collections.singletonList( questionResponse );
             }
 
-            if ( !setAnswer( questionResponse, configValue.getResponse( ) ) )
+            // a repeatable group gives a question one response per iteration : only the first one was written, the others kept their value
+            for ( FormQuestionResponse questionResponse : listMatching )
             {
-                // the value was written even when no choice of this question carried it, giving a response that names an answer the form does
-                // not offer. Multiform makes it reachable : the forms carrying one code need not offer the same choices
-                AppLogService.error( "Workflow forms : task {} writes nothing on the response {}, the question {} offers no answer valued {}", getId( ),
-                        formResponse.getId( ), questionResponse.getQuestion( ).getId( ), configValue.getResponse( ) );
+                if ( !setAnswer( questionResponse, configValue.getResponse( ), setWritten.contains( questionResponse ) ) )
+                {
+                    // the value was written even when no choice of this question carried it, giving a response that names an answer the form
+                    // does not offer. Multiform makes it reachable : the forms carrying one code need not offer the same choices
+                    AppLogService.error( "Workflow forms : task {} writes nothing on the response {}, the question {} offers no answer valued {}",
+                            getId( ), formResponse.getId( ), questionResponse.getQuestion( ).getId( ), configValue.getResponse( ) );
 
-                continue;
+                    continue;
+                }
+
+                if ( setWritten.add( questionResponse ) )
+                {
+                    listFormQuestionResponseToSave.add( questionResponse );
+                }
             }
-
-            listFormQuestionResponseToSave.add( questionResponse );
         }
         _editFormResponseTaskService.saveResponses( formResponse, listFormQuestionResponseToSave );
         FormResponseService.getInstance( ).saveFormResponse( formResponse );
@@ -237,38 +254,97 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
      * A question without a choice holds free text, which the configuration screen lets an administrator type : such a value is written as it is. A
      * question with choices only accepts one of them, otherwise the response would name an answer the form does not offer.
      *
+     * The value replaces every value the response held : writing only the first one left the other boxes of a checkbox ticked. The configuration
+     * screen lets an administrator give one question several values, so on a question taking several values the ones after the first are added;
+     * on any other question the last one wins, as before.
+     *
      * @param questionResponse
      *            the response to write on
      * @param strValue
      *            the configured value
+     * @param bWritten
+     *            whether an earlier configured value already wrote on this response during this run
      * @return false when the question has choices and none of them carries this value
      */
-    private boolean setAnswer( FormQuestionResponse questionResponse, String strValue )
+    private boolean setAnswer( FormQuestionResponse questionResponse, String strValue, boolean bWritten )
     {
-        List<Field> listChoice = questionResponse.getQuestion( ).getEntry( ).getFields( ).stream( )
-                .filter( field -> IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) ).collect( Collectors.toList( ) );
-        Response response = questionResponse.getEntryResponse( ).get( 0 );
+        Entry entry = questionResponse.getQuestion( ).getEntry( );
+        Field fieldChoice = null;
+        List<Field> listChoice = entry.getFields( ).stream( ).filter( field -> IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) )
+                .collect( Collectors.toList( ) );
 
-        if ( listChoice.isEmpty( ) )
+        if ( !listChoice.isEmpty( ) )
         {
-            response.setResponseValue( strValue );
+            // genatt_field.value is nullable, and comparing from the field threw on the first one holding none
+            fieldChoice = listChoice.stream( ).filter( field -> StringUtils.equals( field.getValue( ), strValue ) ).findFirst( ).orElse( null );
+
+            if ( fieldChoice == null )
+            {
+                return false;
+            }
+        }
+
+        List<Response> listResponse = questionResponse.getEntryResponse( ) == null ? new ArrayList<>( ) : questionResponse.getEntryResponse( );
+
+        if ( bWritten && isMultipleValue( entry ) )
+        {
+            if ( listResponse.stream( ).noneMatch( r -> StringUtils.equals( r.getResponseValue( ), strValue ) ) )
+            {
+                Response response = new Response( );
+                response.setEntry( entry );
+                response.setIterationNumber( questionResponse.getQuestion( ).getIterationNumber( ) );
+                response.setResponseValue( strValue );
+                response.setField( fieldChoice );
+                response.setSortOrder( listResponse.size( ) );
+
+                listResponse = new ArrayList<>( listResponse );
+                listResponse.add( response );
+                questionResponse.setEntryResponse( listResponse );
+            }
 
             return true;
         }
 
-        for ( Field field : listChoice )
-        {
-            // genatt_field.value is nullable, and comparing from the field threw on the first one holding none
-            if ( StringUtils.equals( field.getValue( ), strValue ) )
-            {
-                response.setResponseValue( strValue );
-                response.setField( field );
+        Response response;
 
-                return true;
-            }
+        if ( listResponse.isEmpty( ) )
+        {
+            response = new Response( );
+            response.setEntry( entry );
+            response.setIterationNumber( questionResponse.getQuestion( ).getIterationNumber( ) );
+        }
+        else
+        {
+            response = listResponse.get( 0 );
         }
 
-        return false;
+        response.setResponseValue( strValue );
+        // the response kept may be any of the former values, and its rank with it : the values added after it follow from 0
+        response.setSortOrder( 0 );
+
+        if ( fieldChoice != null )
+        {
+            response.setField( fieldChoice );
+        }
+
+        // the store of plugin-forms removes the saved values and inserts these : the response holds this one value only
+        questionResponse.setEntryResponse( new ArrayList<>( Collections.singletonList( response ) ) );
+
+        return true;
+    }
+
+    /**
+     * Whether a response to this entry holds several values, one per ticked box or ordered choice.
+     *
+     * @param entry
+     *            the entry of the question
+     * @return true for a checkbox or an ordered choice list
+     */
+    private static boolean isMultipleValue( Entry entry )
+    {
+        IEntryTypeService entryTypeService = EntryTypeServiceManager.getEntryTypeService( entry );
+
+        return entryTypeService instanceof AbstractEntryTypeCheckBox || entryTypeService instanceof AbstractEntryTypeSelectOrder;
     }
 
     /**
