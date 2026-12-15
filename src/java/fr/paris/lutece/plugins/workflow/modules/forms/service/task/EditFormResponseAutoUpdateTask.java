@@ -115,6 +115,16 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
     public void processTask( int nIdResourceHistory, HttpServletRequest request, Locale locale )
     {
         EditFormResponseConfig config = _taskEditFormConfigService.findByPrimaryKey( getId( ) );
+
+        if ( config == null )
+        {
+            // a task added to an action and never configured has nothing to write: reading its configuration threw, and the whole workflow
+            // action failed with it
+            AppLogService.error( "Workflow forms : task {} writes nothing, it was never configured", getId( ) );
+
+            return;
+        }
+
         List<EditFormResponseConfigValue> configValueList = config.getListConfigValues( );
         ResourceHistory resourceHistory = _formsTaskService.findResourceHistory( nIdResourceHistory );
         
@@ -194,6 +204,15 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
             // a repeatable group gives a question one response per iteration : only the first one was written, the others kept their value
             for ( FormQuestionResponse questionResponse : listMatching )
             {
+                if ( questionResponse.getQuestion( ).getEntry( ) == null )
+                {
+                    // a question whose entry is gone still holds the answers given before: writing on it threw, and the whole action failed
+                    AppLogService.error( "Workflow forms : task {} writes nothing on the response {}, the question {} has no entry any more", getId( ),
+                            formResponse.getId( ), questionResponse.getQuestion( ).getId( ) );
+
+                    continue;
+                }
+
                 if ( !setAnswer( questionResponse, configValue.getResponse( ), setWritten.contains( questionResponse ) ) )
                 {
                     // the value was written even when no choice of this question carried it, giving a response that names an answer the form
