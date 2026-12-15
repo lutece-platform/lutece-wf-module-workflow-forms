@@ -117,8 +117,6 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
     private final IEditFormResponseTaskService _editFormResponseTaskService;
     private final IEditFormResponseTaskHistoryService _editFormResponseTaskHistoryService;
 
-    private EditFormResponseConfigValue _configValue;
-    private EditFormResponseConfig _config;
 
     /**
      * Constructor
@@ -292,35 +290,33 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
     @Override
     public String getDisplayConfigForm( HttpServletRequest request, Locale locale, ITask task )
     {
-        _config = getTaskConfigService( ).findByPrimaryKey( task.getId( ) );
-        if ( _config == null )
+        EditFormResponseConfig config = getTaskConfigService( ).findByPrimaryKey( task.getId( ) );
+        if ( config == null )
         {
-            _config = new EditFormResponseConfig( );
+            config = new EditFormResponseConfig( );
         }
-        if ( _configValue == null )
-        {
-            _configValue = new EditFormResponseConfigValue( );
-        }
+        // the selection this administrator is building on this task, not one left by another task or another administrator
+        EditFormResponseConfigValue configValue = PendingSelection.load( request, this, task );
 
         Map<String, Object> model = new HashMap<>( );
         model.put( MARK_FORM_LIST, ConfigLabels.escaped( FormHome.getFormsReferenceList( ) ) );
-        model.put( MARK_MAPPING_LIST, _config.getListConfigValues( ) );
-        model.put( ConfigLabels.MARK_MAPPING_LABELS, ConfigLabels.mappingLabels( _config.getListConfigValues( ) ) );
-        model.put( MARK_MULTIFORM, _config.isMultiform( ) );
+        model.put( MARK_MAPPING_LIST, config.getListConfigValues( ) );
+        model.put( ConfigLabels.MARK_MAPPING_LABELS, ConfigLabels.mappingLabels( config.getListConfigValues( ) ) );
+        model.put( MARK_MULTIFORM, config.isMultiform( ) );
         model.put( MARK_CODE_LIST, ConfigLabels.escaped( _editFormResponseTaskService.selectAllTechnicalCode( isTaskBo( ) ) ) );
             // without this value the selector falls back to the first code of the list, and the screen shows the answers of one code
             // under the name of another. Both state controller templates already pass it.
-        model.put( MARK_CODE, _configValue.getCode( ) );
+        model.put( MARK_CODE, configValue.getCode( ) );
 
-        if ( _configValue.getForm( ) != null )
+        if ( configValue.getForm( ) != null )
         {
-            model.put( MARK_ID_FORM, _configValue.getForm( ).getId( ) );
-            model.put( MARK_STEP_LIST, ConfigLabels.escaped( StepHome.getStepReferenceListByForm( _configValue.getForm( ).getId( ) ) ) );
+            model.put( MARK_ID_FORM, configValue.getForm( ).getId( ) );
+            model.put( MARK_STEP_LIST, ConfigLabels.escaped( StepHome.getStepReferenceListByForm( configValue.getForm( ).getId( ) ) ) );
         }
-        if ( _configValue.getStep( ) != null )
+        if ( configValue.getStep( ) != null )
         {
-            model.put( MARK_ID_STEP, _configValue.getStep( ).getId( ) );
-            model.put( MARK_QUESTION_LIST, ConfigLabels.escaped( getQuestionReferenceList( _configValue.getStep( ).getId( ) ) ) );
+            model.put( MARK_ID_STEP, configValue.getStep( ).getId( ) );
+            model.put( MARK_QUESTION_LIST, ConfigLabels.escaped( getQuestionReferenceList( configValue.getStep( ).getId( ) ) ) );
         }
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_TASK_FORM_EDITRESPONSE_CONFIG, locale, model );
@@ -357,68 +353,82 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
     @Override
     public String doSaveConfig( HttpServletRequest request, Locale locale, ITask task )
     {
-        _config = getTaskConfigService( ).findByPrimaryKey( task.getId( ) );
-        boolean create = _config == null;
+        ConfigState state = new ConfigState( );
+        state._config = getTaskConfigService( ).findByPrimaryKey( task.getId( ) );
+        boolean create = state._config == null;
         if ( create )
         {
-            _config = new EditFormResponseConfig( );
-            _config.setIdTask( task.getId( ) );
+            state._config = new EditFormResponseConfig( );
+            state._config.setIdTask( task.getId( ) );
         }
+        state._configValue = PendingSelection.load( request, this, task );
 
         String action = request.getParameter( PARAMETER_ACTION );
         if ( action != null )
         {
-            doProcessAction( action, request );
+            doProcessAction( action, request, state );
         }
+
+        PendingSelection.store( request, this, task, state._configValue );
 
         if ( create )
         {
-            getTaskConfigService( ).create( _config );
+            getTaskConfigService( ).create( state._config );
         }
         else
         {
-            getTaskConfigService( ).update( _config );
+            getTaskConfigService( ).update( state._config );
         }
         return null;
     }
 
-    private void doProcessAction( String action, HttpServletRequest request )
+    private void doProcessAction( String action, HttpServletRequest request, ConfigState state )
     {
         switch( action )
         {
             case ACTION_SELECT_MULTIFORM:
-                _config.setMultiform( request.getParameter( PARAMETER_MULTIFORM ) != null );
-                _config.setListConfigValues( new ArrayList<>( ) );
+                state._config.setMultiform( request.getParameter( PARAMETER_MULTIFORM ) != null );
+                state._config.setListConfigValues( new ArrayList<>( ) );
                 break;
             case ACTION_SELECT_FORM:
-                _configValue = new EditFormResponseConfigValue( );
-                _configValue.setForm( FormHome.findByPrimaryKey( Integer.valueOf( request.getParameter( PARAMETER_FORM ) ) ) );
+                state._configValue = new EditFormResponseConfigValue( );
+                state._configValue.setForm( FormHome.findByPrimaryKey( Integer.valueOf( request.getParameter( PARAMETER_FORM ) ) ) );
                 break;
             case ACTION_SELECT_STEP:
-                _configValue.setStep( StepHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_STEP ) ) ) );
-                _configValue.setQuestion( null );
+                state._configValue.setStep( StepHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_STEP ) ) ) );
+                state._configValue.setQuestion( null );
                 break;
             case ACTION_SELECT_QUESTION:
-                _configValue.setQuestion( QuestionHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_QUESTION ) ) ) );
-                if ( _configValue.getQuestion( ) != null )
+                state._configValue.setQuestion( QuestionHome.findByPrimaryKey( Integer.parseInt( request.getParameter( PARAMETER_QUESTION ) ) ) );
+                if ( state._configValue.getQuestion( ) != null )
                 {
-                	_config.addConfigValue( _configValue );
-                	_configValue = new EditFormResponseConfigValue( );
+                	state._config.addConfigValue( state._configValue );
+                	state._configValue = new EditFormResponseConfigValue( );
                 }
                 break;
             case ACTION_SELECT_CODE:
-                _configValue = new EditFormResponseConfigValue( );
-                _configValue.setCode( request.getParameter( PARAMETER_CODE ) );
-                _config.addConfigValue( _configValue );
+                state._configValue = new EditFormResponseConfigValue( );
+                state._configValue.setCode( request.getParameter( PARAMETER_CODE ) );
+                state._config.addConfigValue( state._configValue );
                 break;
             case ACTION_REMOVE_MAPPING:
                 int idToRemove = Integer.parseInt( request.getParameter( PARAMETER_MAPPING_ID ) );
-                List<EditFormResponseConfigValue> newList = _config.getListConfigValues( ).stream( )
+                List<EditFormResponseConfigValue> newList = state._config.getListConfigValues( ).stream( )
                         .filter( configValue -> configValue.getIdConfigValue( ) != idToRemove ).collect( Collectors.toList( ) );
-                _config.setListConfigValues( newList );
+                state._config.setListConfigValues( newList );
                 break;
             default:
                 break;
         }
+    }
+
+    /**
+     * What one request of the configuration screen works on: the configuration of the task and the value being built. Local to the request, the
+     * component being shared by every task and every administrator.
+     */
+    private static final class ConfigState
+    {
+        private EditFormResponseConfig _config;
+        private EditFormResponseConfigValue _configValue;
     }
 }
