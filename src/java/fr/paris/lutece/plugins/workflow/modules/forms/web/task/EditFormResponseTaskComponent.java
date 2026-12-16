@@ -303,10 +303,11 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
         }
 
         Map<String, Object> model = new HashMap<>( );
-        model.put( MARK_FORM_LIST, FormHome.getFormsReferenceList( ) );
+        model.put( MARK_FORM_LIST, ConfigLabels.escaped( FormHome.getFormsReferenceList( ) ) );
         model.put( MARK_MAPPING_LIST, _config.getListConfigValues( ) );
+        model.put( ConfigLabels.MARK_MAPPING_LABELS, ConfigLabels.mappingLabels( _config.getListConfigValues( ) ) );
         model.put( MARK_MULTIFORM, _config.isMultiform( ) );
-        model.put( MARK_CODE_LIST, _editFormResponseTaskService.selectAllTechnicalCode( isTaskBo( ) ) );
+        model.put( MARK_CODE_LIST, ConfigLabels.escaped( _editFormResponseTaskService.selectAllTechnicalCode( isTaskBo( ) ) ) );
             // without this value the selector falls back to the first code of the list, and the screen shows the answers of one code
             // under the name of another. Both state controller templates already pass it.
         model.put( MARK_CODE, _configValue.getCode( ) );
@@ -314,12 +315,12 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
         if ( _configValue.getForm( ) != null )
         {
             model.put( MARK_ID_FORM, _configValue.getForm( ).getId( ) );
-            model.put( MARK_STEP_LIST, StepHome.getStepReferenceListByForm( _configValue.getForm( ).getId( ) ) );
+            model.put( MARK_STEP_LIST, ConfigLabels.escaped( StepHome.getStepReferenceListByForm( _configValue.getForm( ).getId( ) ) ) );
         }
         if ( _configValue.getStep( ) != null )
         {
             model.put( MARK_ID_STEP, _configValue.getStep( ).getId( ) );
-            model.put( MARK_QUESTION_LIST, getQuestionReferenceList( _configValue.getStep( ).getId( ) ) );
+            model.put( MARK_QUESTION_LIST, ConfigLabels.escaped( getQuestionReferenceList( _configValue.getStep( ).getId( ) ) ) );
         }
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_TASK_FORM_EDITRESPONSE_CONFIG, locale, model );

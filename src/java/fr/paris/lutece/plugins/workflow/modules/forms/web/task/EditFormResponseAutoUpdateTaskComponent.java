@@ -157,25 +157,26 @@ public class EditFormResponseAutoUpdateTaskComponent extends NoFormTaskComponent
         }
 
         Map<String, Object> model = new HashMap<>( );
-        model.put( MARK_FORM_LIST, FormHome.getFormsReferenceList( ) );
+        model.put( MARK_FORM_LIST, ConfigLabels.escaped( FormHome.getFormsReferenceList( ) ) );
         model.put( MARK_MAPPING_LIST, _config.getListConfigValues( ) );
+        model.put( ConfigLabels.MARK_MAPPING_LABELS, ConfigLabels.mappingLabels( _config.getListConfigValues( ) ) );
         model.put( MARK_MULTIFORM, _config.isMultiform( ) );
-        model.put( MARK_CODE_LIST, _editFormResponseTaskService.selectAllTechnicalCode( isTaskBo( ) ) );
+        model.put( MARK_CODE_LIST, ConfigLabels.escaped( _editFormResponseTaskService.selectAllTechnicalCode( isTaskBo( ) ) ) );
 
         if ( _configValue.getForm( ) != null )
         {
             model.put( MARK_ID_FORM, _configValue.getForm( ).getId( ) );
-            model.put( MARK_STEP_LIST, StepHome.getStepReferenceListByForm( _configValue.getForm( ).getId( ) ) );
+            model.put( MARK_STEP_LIST, ConfigLabels.escaped( StepHome.getStepReferenceListByForm( _configValue.getForm( ).getId( ) ) ) );
         }
         if ( _configValue.getStep( ) != null )
         {
             model.put( MARK_ID_STEP, _configValue.getStep( ).getId( ) );
-            model.put( MARK_QUESTION_LIST, getQuestionReferenceList( _configValue.getStep( ).getId( ) ) );
+            model.put( MARK_QUESTION_LIST, ConfigLabels.escaped( getQuestionReferenceList( _configValue.getStep( ).getId( ) ) ) );
         }
         if ( _configValue.getQuestion( ) != null )
         {
             model.put( MARK_ID_QUESTION, _configValue.getQuestion( ).getId( ) );
-            model.put( MARK_RESPONSE_LIST, _editFormResponseTaskService.getResponseReferenceList( _configValue.getQuestion( ).getId( ) ) );
+            model.put( MARK_RESPONSE_LIST, ConfigLabels.escaped( _editFormResponseTaskService.getResponseReferenceList( _configValue.getQuestion( ).getId( ) ) ) );
         }
         if ( _configValue.getCode( ) != null )
         {
@@ -185,7 +186,7 @@ public class EditFormResponseAutoUpdateTaskComponent extends NoFormTaskComponent
             model.put( MARK_ID_QUESTION, _configValue.getCode( ) );
             CodeAnswers codeAnswers = _editFormResponseTaskService.getAnswersByCode( _configValue.getCode( ),
                     _editFormResponseTaskService.getIdWorkflowOfTask( task.getId( ), locale ), locale );
-            model.put( MARK_RESPONSE_LIST, codeAnswers.getReferenceList( ) );
+            model.put( MARK_RESPONSE_LIST, ConfigLabels.escaped( codeAnswers.getReferenceList( ) ) );
 
             int nNbForm = codeAnswers.getFormCount( );
 
