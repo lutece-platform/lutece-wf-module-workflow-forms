@@ -1,4 +1,16 @@
 -- liquibase formatted sql
+-- changeset workflow-forms:update_db_workflow_forms-3.0.1-3.0.2-linkedvalues-source-value.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.tables t WHERE t.table_schema = database() AND t.table_name = 'workflow_task_linkedvaluesformresponse_config_value' AND NOT EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name AND c.column_name = 'question_source_value')
+-- comment update_db_workflow_forms-2.3.0-2.3.1.sql created the table without the columns the create script and the DAO have (WFFORMS-117), the decoding changeset below reads them
+ALTER TABLE workflow_task_linkedvaluesformresponse_config_value ADD COLUMN question_source_value VARCHAR(255) DEFAULT NULL;
+
+-- changeset workflow-forms:update_db_workflow_forms-3.0.1-3.0.2-linkedvalues-target-value.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- precondition-sql-check expectedResult:1 SELECT COUNT(*) FROM information_schema.tables t WHERE t.table_schema = database() AND t.table_name = 'workflow_task_linkedvaluesformresponse_config_value' AND NOT EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name AND c.column_name = 'question_target_value')
+-- comment same as above for the target value
+ALTER TABLE workflow_task_linkedvaluesformresponse_config_value ADD COLUMN question_target_value VARCHAR(255) DEFAULT NULL;
+
 -- changeset workflow-forms:update_db_workflow_forms-3.0.1-3.0.2.sql
 -- preconditions onFail:MARK_RAN onError:WARN
 -- comment decodes, once, the HTML entities the removed input filter of lutece-core 8 (sanitizeFilterMode, LUT-34109) wrote into the plain text values: the default message of the resubmit and complete tasks and its copies shown to the user, and the response values the tasks compare with or write into the form responses (genericattributes decodes the responses: the values must follow, or the conditions no longer match). The question codes and the histories of the edited responses are left as they are.
