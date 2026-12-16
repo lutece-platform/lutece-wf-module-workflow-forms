@@ -345,7 +345,8 @@ public class EditFormResponseTaskComponent extends AbstractFormResponseTaskCompo
             List<Question> questionList = QuestionHome.getQuestionsListByStep( idStep );
             for ( Question question : questionList )
             {
-                if ( question.getEntry( ).isOnlyDisplayInBack( ) == isTaskBo( ) )
+                // an orphan question, whose entry is gone, emptied the whole screen and the administrator could not pick another one
+                if ( question.getEntry( ) != null && question.getEntry( ).isOnlyDisplayInBack( ) == isTaskBo( ) )
                 {
                     refList.addItem( question.getId( ), question.getTitle( ) );
                 }

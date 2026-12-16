@@ -48,7 +48,10 @@
 	<#list mapping_list as mapping>
 		<@formGroup labelKey='#i18n{module.workflow.forms.task.editFormResponse.config.existing}'>
 			<@staticText>
-				<#assign mappingLabel = mapping.form.title + ' / ' + mapping.step.title + ' / ' + mapping.question?exists?then( mapping.question.title, '' ) />
+				<#-- a form, step or question removed since leaves its mapping in place: described as removed, so that the screen still renders
+				     and the row can be deleted -->
+				<#assign removed = '#i18n{module.workflow.forms.task.editFormResponse.config.deletedElement}' />
+				<#assign mappingLabel = mapping.form???then( mapping.form.title, removed ) + ' / ' + mapping.step???then( mapping.step.title, removed ) + ' / ' + mapping.question???then( mapping.question.title, removed ) />
 				${mappingLabel}
 				<@button type='submit' buttonIcon='trash' name='apply' value='delete_mapping' params={"data-mapping-id": mapping.idConfigValue?c} color='danger' title='#i18n{portal.util.labelDelete} ' + mappingLabel hideTitle=['all'] />
 			</@staticText>

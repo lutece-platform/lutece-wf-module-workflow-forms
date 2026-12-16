@@ -112,7 +112,8 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
                 for ( Question question : questionList )
                 {
                     Step step = StepHome.findByPrimaryKey( question.getIdStep( ) );
-                    if ( step.getIdForm( ) == formResponse.getFormId( ) )
+                    // a question left behind by a removed step belongs to no form
+                    if ( step != null && step.getIdForm( ) == formResponse.getFormId( ) )
                     {
                         listFormQuestion.add( question );
                     }
@@ -121,7 +122,9 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
         }
         else
         {
-            listFormQuestion = config.getListConfigValues( ).stream( ).filter( cv -> cv.getForm( ).getId( ) == formResponse.getFormId( ) )
+            // a mapping whose form or question was removed holds none: it is skipped rather than failing the whole action
+            listFormQuestion = config.getListConfigValues( ).stream( )
+                    .filter( cv -> cv.getForm( ) != null && cv.getQuestion( ) != null && cv.getForm( ).getId( ) == formResponse.getFormId( ) )
                     .map( EditFormResponseConfigValue::getQuestion ).collect( Collectors.toList( ) );
         }
         // a question whose entry is gone cannot be displayed nor saved: kept, it failed the action when the agent opened or submitted it
@@ -257,6 +260,11 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
         if ( idQuestion != -1 )
         {
             Question question = QuestionHome.findByPrimaryKey( idQuestion );
+            // a question removed since, or whose entry is gone, offers no answer instead of failing the screen
+            if ( question == null || question.getEntry( ) == null || question.getEntry( ).getFields( ) == null )
+            {
+                return refList;
+            }
             for ( Field field : question.getEntry( ).getFields( ) )
             {
                 if ( IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) )
