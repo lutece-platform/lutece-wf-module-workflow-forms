@@ -108,6 +108,14 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
         EditFormResponseConfig config = _taskEditFormConfigService.findByPrimaryKey( task.getId( ) );
         List<Question> listFormQuestion = new ArrayList<>( );
 
+        if ( config == null )
+        {
+            // a task added to an action and never configured offers no question to edit, instead of failing the whole action
+            AppLogService.error( "Workflow forms : task {} offers no question to edit, it was never configured", task.getId( ) );
+
+            return listFormQuestion;
+        }
+
         if ( config.isMultiform( ) )
         {
             Set<String> techCodeSet = config.getListConfigValues( ).stream( ).map( EditFormResponseConfigValue::getCode ).collect( Collectors.toSet( ) );
@@ -133,6 +141,17 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
                     .filter( cv -> cv.getForm( ) != null && cv.getQuestion( ) != null && cv.getForm( ).getId( ) == formResponse.getFormId( ) )
                     .map( EditFormResponseConfigValue::getQuestion ).collect( Collectors.toList( ) );
         }
+        // a question whose entry is gone cannot be displayed nor saved: kept, it failed the action when the agent opened or submitted it
+        listFormQuestion.removeIf( question -> {
+            if ( question.getEntry( ) == null )
+            {
+                AppLogService.error( "Workflow forms : task {} skips the question {}, it has no entry any more", task.getId( ), question.getId( ) );
+
+                return true;
+            }
+
+            return false;
+        } );
         listFormQuestion = addIteration( formResponse, listFormQuestion );
         return listFormQuestion;
     }
