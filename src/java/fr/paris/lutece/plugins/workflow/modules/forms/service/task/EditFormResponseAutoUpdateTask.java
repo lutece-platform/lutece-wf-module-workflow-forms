@@ -56,6 +56,7 @@ import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseC
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.task.SimpleTask;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 
 /**
@@ -106,6 +107,16 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
     public void processTask( int nIdResourceHistory, HttpServletRequest request, Locale locale )
     {
         EditFormResponseConfig config = _taskEditFormConfigService.findByPrimaryKey( getId( ) );
+
+        if ( config == null )
+        {
+            // a task added to an action and never configured has nothing to write: reading its configuration threw, and the whole workflow
+            // action failed with it
+            AppLogService.error( "Workflow forms : task {} writes nothing, it was never configured", getId( ) );
+
+            return;
+        }
+
         List<EditFormResponseConfigValue> configValueList = config.getListConfigValues( );
         ResourceHistory resourceHistory = _formsTaskService.findResourceHistory( nIdResourceHistory );
         
@@ -137,6 +148,14 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
                 questionResponse.setIdStep( question.getIdStep( ) );
                 questionResponse.setEntryResponse( Arrays.asList( response ) );
                 questionResponse.setIdFormResponse( formResponse.getId( ) );
+            }
+            if ( questionResponse.getQuestion( ).getEntry( ) == null )
+            {
+                // a question whose entry is gone cannot be written on: reading its fields threw, and the whole action failed
+                AppLogService.error( "Workflow forms : task {} writes nothing on the response {}, the question {} has no entry any more", getId( ),
+                        formResponse.getId( ), questionResponse.getQuestion( ).getId( ) );
+
+                continue;
             }
             questionResponse.getEntryResponse( ).get( 0 ).setResponseValue( configValue.getResponse( ) );
 
