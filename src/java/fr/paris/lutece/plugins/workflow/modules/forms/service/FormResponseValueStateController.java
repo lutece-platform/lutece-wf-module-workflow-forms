@@ -125,6 +125,11 @@ public class FormResponseValueStateController extends AbstractFormResponseStateC
         if ( idQuestion != -1 )
         {
             Question question = QuestionHome.findByPrimaryKey( idQuestion );
+            // a question removed since, or whose entry is gone, offers no answer instead of failing the screen
+            if ( question == null || question.getEntry( ) == null || question.getEntry( ).getFields( ) == null )
+            {
+                return refList;
+            }
             for ( Field field : question.getEntry( ).getFields( ) )
             {
                 if ( IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) )

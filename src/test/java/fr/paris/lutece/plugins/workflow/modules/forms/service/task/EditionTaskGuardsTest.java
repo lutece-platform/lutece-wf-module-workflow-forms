@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -63,7 +64,11 @@ public class EditionTaskGuardsTest extends LuteceTestCase
 {
     private static final int ID_TASK_NEVER_CONFIGURED = 987654;
     private static final int ID_TASK_ORPHAN_ENTRY = 987655;
+    private static final int ID_TASK_REMOVED_FORM = 987656;
+    private static final int ID_TASK_REMOVED_STEP = 987657;
     private static final int ID_ENTRY_REMOVED = 987654321;
+    private static final int ID_STEP_REMOVED = 987654322;
+    private static final int ID_QUESTION_REMOVED = 987654323;
 
     @Inject
     private IEditFormResponseTaskService _service;
@@ -131,6 +136,119 @@ public class EditionTaskGuardsTest extends LuteceTestCase
             QuestionHome.remove( question.getId( ) );
             FormHome.remove( form.getId( ) );
         }
+    }
+
+    /**
+     * A mapping whose form was removed since holds no question: skipped, the action goes on
+     */
+    @Test
+    public void testMappingOfARemovedFormIsSkipped( )
+    {
+        Form form = form( );
+        Question question = question( "question_of_removed_form", 0 );
+        ITaskConfigService configService = configService( );
+        try
+        {
+            EditFormResponseConfigValue configValue = new EditFormResponseConfigValue( );
+            configValue.setForm( form );
+            configValue.setQuestion( question );
+            configService.create( config( ID_TASK_REMOVED_FORM, false, configValue ) );
+            FormHome.remove( form.getId( ) );
+
+            FormResponse formResponse = new FormResponse( );
+            formResponse.setFormId( form.getId( ) );
+            formResponse.setSteps( new ArrayList<>( ) );
+
+            assertTrue( _service.findQuestionsToEdit( task( "workflow-forms.editFormResponseTask", ID_TASK_REMOVED_FORM ), formResponse ).isEmpty( ) );
+        }
+        finally
+        {
+            configService.remove( ID_TASK_REMOVED_FORM );
+            QuestionHome.remove( question.getId( ) );
+            FormHome.remove( form.getId( ) );
+        }
+    }
+
+    /**
+     * In multiform mode, a question carrying the code whose step was removed belongs to no form: skipped
+     */
+    @Test
+    public void testQuestionOfARemovedStepIsSkippedInMultiform( )
+    {
+        Question question = question( "question_of_removed_step_edition_guards", ID_STEP_REMOVED );
+        ITaskConfigService configService = configService( );
+        try
+        {
+            EditFormResponseConfigValue configValue = new EditFormResponseConfigValue( );
+            configValue.setCode( question.getCode( ) );
+            configService.create( config( ID_TASK_REMOVED_STEP, true, configValue ) );
+
+            FormResponse formResponse = new FormResponse( );
+            formResponse.setFormId( 1 );
+            formResponse.setSteps( new ArrayList<>( ) );
+
+            assertTrue( _service.findQuestionsToEdit( task( "workflow-forms.editFormResponseTask", ID_TASK_REMOVED_STEP ), formResponse ).isEmpty( ) );
+        }
+        finally
+        {
+            configService.remove( ID_TASK_REMOVED_STEP );
+            QuestionHome.remove( question.getId( ) );
+        }
+    }
+
+    /**
+     * A question removed since, or whose entry is gone, offers no answer to pick instead of failing the configuration screen: only
+     * the empty choice the list always starts with
+     */
+    @Test
+    public void testRemovedQuestionOffersNoAnswer( )
+    {
+        assertEquals( 1, _service.getResponseReferenceList( ID_QUESTION_REMOVED ).size( ) );
+
+        Question question = question( "question_without_entry_answers", 0 );
+        try
+        {
+            assertEquals( 1, _service.getResponseReferenceList( question.getId( ) ).size( ) );
+        }
+        finally
+        {
+            QuestionHome.remove( question.getId( ) );
+        }
+    }
+
+    private static Form form( )
+    {
+        Form form = new Form( );
+        form.setTitle( "EditionTaskGuardsTest" );
+        form.setBreadcrumbName( "forms.horizontalBreadcrumb" );
+        FormHome.create( form );
+        return form;
+    }
+
+    private static Question question( String strCode, int nIdStep )
+    {
+        Question question = new Question( );
+        question.setTitle( strCode );
+        question.setCode( strCode );
+        question.setColumnTitle( "column" );
+        question.setIdEntry( ID_ENTRY_REMOVED );
+        question.setIdStep( nIdStep );
+        QuestionHome.create( question );
+        return question;
+    }
+
+    private static EditFormResponseConfig config( int nIdTask, boolean bMultiform, EditFormResponseConfigValue configValue )
+    {
+        EditFormResponseConfig config = new EditFormResponseConfig( );
+        config.setIdTask( nIdTask );
+        config.setMultiform( bMultiform );
+        config.setListConfigValues( new ArrayList<>( List.of( configValue ) ) );
+        return config;
+    }
+
+    private static ITaskConfigService configService( )
+    {
+        return CDI.current( ).select( ITaskConfigService.class, NamedLiteral.of( "workflow-forms.editFormResponseConfigService" ) ).get( );
     }
 
     private static ITask task( String strBean, int nIdTask )
