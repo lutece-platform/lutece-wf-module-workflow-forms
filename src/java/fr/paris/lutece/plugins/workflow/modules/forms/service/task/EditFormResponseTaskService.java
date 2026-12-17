@@ -63,6 +63,7 @@ import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseC
 import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseConfigValue;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.util.ReferenceList;
 
 /**
@@ -93,6 +94,14 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
         EditFormResponseConfig config = _taskEditFormConfigService.findByPrimaryKey( task.getId( ) );
         List<Question> listFormQuestion = new ArrayList<>( );
 
+        if ( config == null )
+        {
+            // a task added to an action and never configured offers no question to edit, instead of failing the whole action
+            AppLogService.error( "Workflow forms : task {} offers no question to edit, it was never configured", task.getId( ) );
+
+            return listFormQuestion;
+        }
+
         if ( config.isMultiform( ) )
         {
             Set<String> techCodeSet = config.getListConfigValues( ).stream( ).map( EditFormResponseConfigValue::getCode ).collect( Collectors.toSet( ) );
@@ -115,6 +124,18 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
             listFormQuestion = config.getListConfigValues( ).stream( ).filter( cv -> cv.getForm( ).getId( ) == formResponse.getFormId( ) )
                     .map( EditFormResponseConfigValue::getQuestion ).collect( Collectors.toList( ) );
         }
+        // a question whose entry is gone cannot be displayed nor saved: kept, it failed the action when the agent opened or submitted it
+        listFormQuestion = new ArrayList<>( listFormQuestion );
+        listFormQuestion.removeIf( question -> {
+            if ( question != null && question.getEntry( ) == null )
+            {
+                AppLogService.error( "Workflow forms : task {} skips the question {}, it has no entry any more", task.getId( ), question.getId( ) );
+
+                return true;
+            }
+
+            return false;
+        } );
         listFormQuestion = addIteration( formResponse, listFormQuestion );
         return listFormQuestion;
     }
