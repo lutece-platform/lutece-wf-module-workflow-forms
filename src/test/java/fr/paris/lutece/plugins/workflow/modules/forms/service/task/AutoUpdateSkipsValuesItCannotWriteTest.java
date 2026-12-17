@@ -35,10 +35,12 @@ package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -89,8 +91,8 @@ public class AutoUpdateSkipsValuesItCannotWriteTest extends LuteceTestCase
         questionResponse.setQuestion( question );
         EditFormResponseConfigValue configValue = configValue( ID_FORM, null, CHOICE_YES );
 
-        assertNull( EditFormResponseAutoUpdateTask.findQuestionResponse( List.of( questionResponse ), configValue, false ) );
-        assertNull( task( ).prepareQuestionResponse( configValue, false, formResponse( ID_FORM ), List.of( questionResponse ) ) );
+        assertTrue( EditFormResponseAutoUpdateTask.findQuestionResponses( List.of( questionResponse ), configValue, false ).isEmpty( ) );
+        assertTrue( prepare( configValue, false, formResponse( ID_FORM ), List.of( questionResponse ) ).isEmpty( ) );
     }
 
     /**
@@ -101,7 +103,7 @@ public class AutoUpdateSkipsValuesItCannotWriteTest extends LuteceTestCase
     {
         EditFormResponseConfigValue configValue = configValue( ID_FORM_OTHER, choiceQuestion( 2, "other_form_question" ), CHOICE_YES );
 
-        assertNull( task( ).prepareQuestionResponse( configValue, false, formResponse( ID_FORM ), new ArrayList<>( ) ) );
+        assertTrue( prepare( configValue, false, formResponse( ID_FORM ), new ArrayList<>( ) ).isEmpty( ) );
     }
 
     /**
@@ -114,10 +116,10 @@ public class AutoUpdateSkipsValuesItCannotWriteTest extends LuteceTestCase
         Question question = choiceQuestion( 3, "choice_question" );
 
         EditFormResponseConfigValue configValue = configValue( ID_FORM, question, "maybe" );
-        assertNull( task( ).prepareQuestionResponse( configValue, false, formResponse( ID_FORM ), List.of( questionResponse( question ) ) ) );
+        assertTrue( prepare( configValue, false, formResponse( ID_FORM ), List.of( questionResponse( question ) ) ).isEmpty( ) );
 
         configValue.setResponse( CHOICE_YES );
-        FormQuestionResponse written = task( ).prepareQuestionResponse( configValue, false, formResponse( ID_FORM ), List.of( questionResponse( question ) ) );
+        FormQuestionResponse written = single( prepare( configValue, false, formResponse( ID_FORM ), List.of( questionResponse( question ) ) ) );
         assertNotNull( written );
         assertEquals( CHOICE_YES, written.getEntryResponse( ).get( 0 ).getResponseValue( ) );
         assertSame( question.getEntry( ).getFields( ).get( 1 ), written.getEntryResponse( ).get( 0 ).getField( ) );
@@ -129,7 +131,7 @@ public class AutoUpdateSkipsValuesItCannotWriteTest extends LuteceTestCase
         textEntry.setFields( new ArrayList<>( ) );
         textQuestion.setEntry( textEntry );
         configValue = configValue( ID_FORM, textQuestion, "free text" );
-        written = task( ).prepareQuestionResponse( configValue, false, formResponse( ID_FORM ), List.of( questionResponse( textQuestion ) ) );
+        written = single( prepare( configValue, false, formResponse( ID_FORM ), List.of( questionResponse( textQuestion ) ) ) );
         assertNotNull( written );
         assertEquals( "free text", written.getEntryResponse( ).get( 0 ).getResponseValue( ) );
     }
@@ -174,14 +176,14 @@ public class AutoUpdateSkipsValuesItCannotWriteTest extends LuteceTestCase
             configValue.setCode( question.getCode( ) );
             configValue.setResponse( CHOICE_YES );
 
-            FormQuestionResponse written = task( ).prepareQuestionResponse( configValue, true, formResponse( form.getId( ) ), new ArrayList<>( ) );
+            FormQuestionResponse written = single( prepare( configValue, true, formResponse( form.getId( ) ), new ArrayList<>( ) ) );
             assertNotNull( written );
             assertEquals( question.getId( ), written.getQuestion( ).getId( ) );
             assertEquals( step.getId( ), written.getIdStep( ) );
             assertEquals( CHOICE_YES, written.getEntryResponse( ).get( 0 ).getResponseValue( ) );
             assertEquals( choice.getIdField( ), written.getEntryResponse( ).get( 0 ).getField( ).getIdField( ) );
 
-            assertNull( task( ).prepareQuestionResponse( configValue, true, formResponse( form.getId( ) + 1000 ), new ArrayList<>( ) ) );
+            assertTrue( prepare( configValue, true, formResponse( form.getId( ) + 1000 ), new ArrayList<>( ) ).isEmpty( ) );
         }
         finally
         {
@@ -191,6 +193,19 @@ public class AutoUpdateSkipsValuesItCannotWriteTest extends LuteceTestCase
             StepHome.remove( step.getId( ) );
             FormHome.remove( form.getId( ) );
         }
+    }
+
+    private static List<FormQuestionResponse> prepare( EditFormResponseConfigValue configValue, boolean bMultiform, FormResponse formResponse,
+            List<FormQuestionResponse> listFormQuestionResponse )
+    {
+        return task( ).prepareQuestionResponses( configValue, bMultiform, formResponse, new ArrayList<>( listFormQuestionResponse ),
+                Collections.newSetFromMap( new IdentityHashMap<>( ) ) );
+    }
+
+    private static FormQuestionResponse single( List<FormQuestionResponse> listWritten )
+    {
+        assertEquals( 1, listWritten.size( ) );
+        return listWritten.get( 0 );
     }
 
     private static EditFormResponseAutoUpdateTask task( )

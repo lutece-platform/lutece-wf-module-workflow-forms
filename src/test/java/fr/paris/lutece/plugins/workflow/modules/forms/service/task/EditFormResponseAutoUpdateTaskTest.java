@@ -33,8 +33,10 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
@@ -76,11 +78,11 @@ public class EditFormResponseAutoUpdateTaskTest
         FormQuestionResponse responseSecond = newQuestionResponse( 2, "second" );
         List<FormQuestionResponse> listResponses = List.of( responseFirst, responseSecond );
 
-        assertSame( responseFirst, EditFormResponseAutoUpdateTask.findQuestionResponse( listResponses, newConfigValue( responseFirst ), false ) );
-        assertSame( responseSecond, EditFormResponseAutoUpdateTask.findQuestionResponse( listResponses, newConfigValue( responseSecond ), false ) );
-        assertSame( responseFirst, EditFormResponseAutoUpdateTask.findQuestionResponse( listResponses, newConfigValue( responseFirst ), true ) );
-        assertSame( responseSecond, EditFormResponseAutoUpdateTask.findQuestionResponse( listResponses, newConfigValue( responseSecond ), true ) );
-        assertNull( EditFormResponseAutoUpdateTask.findQuestionResponse( List.of( responseFirst ), newConfigValue( responseSecond ), false ) );
+        assertEquals( List.of( responseFirst ), EditFormResponseAutoUpdateTask.findQuestionResponses( listResponses, newConfigValue( responseFirst ), false ) );
+        assertEquals( List.of( responseSecond ), EditFormResponseAutoUpdateTask.findQuestionResponses( listResponses, newConfigValue( responseSecond ), false ) );
+        assertEquals( List.of( responseFirst ), EditFormResponseAutoUpdateTask.findQuestionResponses( listResponses, newConfigValue( responseFirst ), true ) );
+        assertEquals( List.of( responseSecond ), EditFormResponseAutoUpdateTask.findQuestionResponses( listResponses, newConfigValue( responseSecond ), true ) );
+        assertTrue( EditFormResponseAutoUpdateTask.findQuestionResponses( List.of( responseFirst ), newConfigValue( responseSecond ), false ).isEmpty( ) );
     }
 
     /**
