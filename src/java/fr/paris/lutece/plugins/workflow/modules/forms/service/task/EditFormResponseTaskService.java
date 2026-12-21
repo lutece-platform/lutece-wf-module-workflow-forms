@@ -253,6 +253,15 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
     }
 
     @Override
+    public ReferenceList getResponseReferenceListByCode( String strCode )
+    {
+        // the questions carrying the code may have been removed since it was chosen: no answer to offer then, instead of failing the screen
+        List<Question> listQuestion = QuestionHome.findByCode( strCode );
+
+        return getResponseReferenceList( listQuestion.isEmpty( ) ? -1 : listQuestion.get( 0 ).getId( ) );
+    }
+
+    @Override
     public ReferenceList getResponseReferenceList( int idQuestion )
     {
         ReferenceList refList = new ReferenceList( );

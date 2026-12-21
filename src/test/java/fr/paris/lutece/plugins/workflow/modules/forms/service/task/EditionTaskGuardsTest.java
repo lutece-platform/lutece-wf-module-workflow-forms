@@ -216,6 +216,26 @@ public class EditionTaskGuardsTest extends LuteceTestCase
         }
     }
 
+    /**
+     * A technical code no question carries any more offers no answer to pick instead of failing the configuration screen of the
+     * automatic edition: only the empty choice the list always starts with
+     */
+    @Test
+    public void testCodeNoQuestionCarriesOffersNoAnswer( )
+    {
+        assertEquals( 1, _service.getResponseReferenceListByCode( "code_no_question_carries_edition_guards" ).size( ) );
+
+        Question question = question( "code_carried_by_question_without_entry", 0 );
+        try
+        {
+            assertEquals( 1, _service.getResponseReferenceListByCode( question.getCode( ) ).size( ) );
+        }
+        finally
+        {
+            QuestionHome.remove( question.getId( ) );
+        }
+    }
+
     private static Form form( )
     {
         Form form = new Form( );

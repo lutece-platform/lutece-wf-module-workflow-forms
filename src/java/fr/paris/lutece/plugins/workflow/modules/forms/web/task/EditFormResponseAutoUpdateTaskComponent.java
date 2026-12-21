@@ -175,8 +175,7 @@ public class EditFormResponseAutoUpdateTaskComponent extends NoFormTaskComponent
         if ( configValue.getCode( ) != null )
         {
             model.put( MARK_ID_QUESTION, configValue.getCode( ) );
-            model.put( MARK_RESPONSE_LIST,
-                    _editFormResponseTaskService.getResponseReferenceList( QuestionHome.findByCode( configValue.getCode( ) ).get( 0 ).getId( ) ) );
+            model.put( MARK_RESPONSE_LIST, _editFormResponseTaskService.getResponseReferenceListByCode( configValue.getCode( ) ) );
         }
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_TASK_FORM_EDITRESPONSE_CONFIG, locale, model );
