@@ -54,7 +54,8 @@ import freemarker.template.Configuration;
 
 /**
  * The configuration screens of the edition tasks render a mapping whose form or question was removed since: the missing
- * element is described as removed and the row keeps its delete button. Only the FreeMarker engine is needed: the core
+ * element is described as removed and the row keeps its delete button. In multiple forms mode, they keep the chosen code
+ * selected. Only the FreeMarker engine is needed: the core
  * macros are stubbed, the delete button prints its title.
  */
 public class EditFormResponseConfigRenderTest
@@ -77,25 +78,6 @@ public class EditFormResponseConfigRenderTest
      */
     private static String renderOrphanMapping( String strTemplate ) throws Exception
     {
-        StringTemplateLoader stubs = new StringTemplateLoader( );
-        StringBuilder sbStubs = new StringBuilder( );
-        for ( String strMacro : new String [ ] {
-                "input", "formGroup", "checkBox", "fieldSet", "inputGroup", "select", "staticText"
-        } )
-        {
-            sbStubs.append( "<#macro " ).append( strMacro ).append( " attributes...><#nested></#macro>" );
-        }
-        sbStubs.append( "<#macro button attributes...>[button ${attributes.title!}]</#macro>" );
-        stubs.putTemplate( STUBS, sbStubs.toString( ) );
-
-        Configuration cfg = new Configuration( Configuration.VERSION_2_3_0 );
-        cfg.setOutputFormat( HTMLOutputFormat.INSTANCE );
-        cfg.setAutoEscapingPolicy( Configuration.ENABLE_IF_DEFAULT_AUTO_ESCAPING_POLICY );
-        cfg.setTemplateLoader( new MultiTemplateLoader( new TemplateLoader [ ] {
-                stubs, new FileTemplateLoader( new File( TEMPLATES_ROOT ) )
-        } ) );
-        cfg.addAutoInclude( STUBS );
-
         Step step = new Step( );
         step.setTitle( STEP_TITLE );
         EditFormResponseConfigValue mapping = new EditFormResponseConfigValue( );
@@ -107,6 +89,43 @@ public class EditFormResponseConfigRenderTest
         model.put( "multiform", false );
         model.put( "form_list", List.of( ) );
         model.put( "mapping_list", List.of( mapping ) );
+
+        return render( strTemplate, model );
+    }
+
+    /**
+     * Renders a configuration screen with the core macros stubbed.
+     *
+     * @param strTemplate
+     *            the template path
+     * @param model
+     *            the model
+     * @return the HTML
+     * @throws Exception
+     *             if the rendering fails
+     */
+    private static String render( String strTemplate, Map<String, Object> model ) throws Exception
+    {
+        StringTemplateLoader stubs = new StringTemplateLoader( );
+        StringBuilder sbStubs = new StringBuilder( );
+        for ( String strMacro : new String [ ] {
+                "input", "formGroup", "checkBox", "fieldSet", "inputGroup", "staticText"
+        } )
+        {
+            sbStubs.append( "<#macro " ).append( strMacro ).append( " attributes...><#nested></#macro>" );
+        }
+        sbStubs.append( "<#macro button attributes...>[button ${attributes.title!}]</#macro>" );
+        sbStubs.append( "<#macro select attributes...>[select ${attributes.name!}=${attributes.default_value!}]</#macro>" );
+        stubs.putTemplate( STUBS, sbStubs.toString( ) );
+
+        Configuration cfg = new Configuration( Configuration.VERSION_2_3_0 );
+        cfg.setOutputFormat( HTMLOutputFormat.INSTANCE );
+        cfg.setAutoEscapingPolicy( Configuration.ENABLE_IF_DEFAULT_AUTO_ESCAPING_POLICY );
+        cfg.setTemplateLoader( new MultiTemplateLoader( new TemplateLoader [ ] {
+                stubs, new FileTemplateLoader( new File( TEMPLATES_ROOT ) )
+        } ) );
+        cfg.addAutoInclude( STUBS );
+
         StringWriter writer = new StringWriter( );
         cfg.getTemplate( strTemplate ).process( model, writer );
 
@@ -143,5 +162,30 @@ public class EditFormResponseConfigRenderTest
 
         assertTrue( strHtml.contains( strLabel ), strHtml );
         assertTrue( strHtml.contains( "[button #i18n{portal.util.labelDelete} " + strLabel + "]" ), strHtml );
+    }
+
+    /**
+     * In multiple forms mode, both screens keep the chosen code selected in the code list
+     *
+     * @throws Exception
+     *             if the rendering fails
+     */
+    @Test
+    public void testScreensKeepTheChosenCode( ) throws Exception
+    {
+        for ( String strTemplate : new String [ ] {
+                TEMPLATE_EDIT, TEMPLATE_AUTO_UPDATE
+        } )
+        {
+            Map<String, Object> model = new HashMap<>( );
+            model.put( "multiform", true );
+            model.put( "code_list", List.of( ) );
+            model.put( "mapping_list", List.of( ) );
+            model.put( "selected_code", "chosen_code" );
+
+            String strHtml = render( strTemplate, model );
+
+            assertTrue( strHtml.contains( "[select code_select=chosen_code]" ), strTemplate + "\n" + strHtml );
+        }
     }
 }

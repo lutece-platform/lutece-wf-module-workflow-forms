@@ -7,7 +7,7 @@
 	<@fieldSet legend='#i18n{module.workflow.forms.task.editFormResponse.config.label}'>
 		<@formGroup labelFor='code_select' labelKey='#i18n{module.workflow.forms.task.editFormResponse.config.code}'>
 			<@inputGroup>
-				<@select name='code_select' items=code_list />
+				<@select name='code_select' items=code_list default_value='${selected_code!}' />
 				<@button type='submit' buttonIcon='check' name='apply' value='select_code' title='#i18n{module.workflow.forms.task.editFormResponse.config.validateCode}' hideTitle=['all'] />
 			</@inputGroup>
 		</@formGroup>
