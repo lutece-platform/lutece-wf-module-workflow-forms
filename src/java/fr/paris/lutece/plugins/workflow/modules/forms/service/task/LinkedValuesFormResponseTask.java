@@ -72,7 +72,7 @@ public class LinkedValuesFormResponseTask extends SimpleTask
     private IFormsTaskService _formsTaskService;
 
 
-    private static final String MESSAGE_TASK_TITLE = "module.workflow.forms.task.linkedValuesFormResponse.config.title";
+    private static final String MESSAGE_TASK_TITLE = "module.workflow.forms.task.linkedValuesFormResponse.title";
 
     @Override
     public void processTask( int nIdHistory, HttpServletRequest request, Locale locale )
