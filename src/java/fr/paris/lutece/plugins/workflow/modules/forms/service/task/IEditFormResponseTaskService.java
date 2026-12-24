@@ -91,4 +91,13 @@ public interface IEditFormResponseTaskService
     ReferenceList selectAllTechnicalCode( boolean isBo );
 
     ReferenceList getResponseReferenceList( int idQuestion );
+
+    /**
+     * The answers offered for a technical code, read on the first question carrying it
+     *
+     * @param strCode
+     *            the technical code
+     * @return the answers, starting with an empty choice; only the empty choice when no question carries the code any more
+     */
+    ReferenceList getResponseReferenceListByCode( String strCode );
 }
