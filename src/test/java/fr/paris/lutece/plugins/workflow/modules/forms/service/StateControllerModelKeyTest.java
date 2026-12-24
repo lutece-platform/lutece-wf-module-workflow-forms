@@ -44,13 +44,14 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The state controller templates read the selected code under a key that no core macro shadows: the core macro
+ * The state controller and edition task templates read the selected code under a key that no core macro shadows: the core macro
  * library, included in the main namespace, defines a macro named "code".
  */
 public class StateControllerModelKeyTest
 {
     private static final String TEMPLATES = "webapp/WEB-INF/templates/admin/plugins/workflow/modules/forms/";
-    private static final String [ ] FILES = { "state_control_form_response_value.html", "state_control_form_response_value_exists.html" };
+    private static final String [ ] FILES = { "state_control_form_response_value.html", "state_control_form_response_value_exists.html",
+            "task_edit_form_response_form_config.html", "task_edit_form_response_auto_update_form_config.html" };
     private static final Pattern MACRO_NAME_AS_VALUE = Pattern.compile( "\\$\\{\\s*code\\s*[!?}]" );
 
     @Test

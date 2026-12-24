@@ -80,6 +80,8 @@ public class EditFormResponseAutoUpdateTaskComponent extends NoFormTaskComponent
     private static final String MARK_MAPPING_LIST = "mapping_list";
     private static final String MARK_MULTIFORM = "multiform";
     private static final String MARK_CODE_LIST = "code_list";
+    // not "code": the core macro library defines a macro of that name, which would shadow the value in the templates
+    private static final String MARK_SELECTED_CODE = "selected_code";
     private static final String MARK_RESPONSE_LIST = "response_list";
     private static final String MARK_STEP_LIST = "list_step";
 
@@ -156,6 +158,11 @@ public class EditFormResponseAutoUpdateTaskComponent extends NoFormTaskComponent
         model.put( MARK_MAPPING_LIST, config.getListConfigValues( ) );
         model.put( MARK_MULTIFORM, config.isMultiform( ) );
         model.put( MARK_CODE_LIST, _editFormResponseTaskService.selectAllTechnicalCode( isTaskBo( ) ) );
+        // the code list keeps the chosen code selected instead of showing the first one again
+        if ( configValue.getCode( ) != null )
+        {
+            model.put( MARK_SELECTED_CODE, configValue.getCode( ) );
+        }
 
         if ( TaskFormAccess.isFormAuthorized( configValue.getForm( ), request ) )
         {
