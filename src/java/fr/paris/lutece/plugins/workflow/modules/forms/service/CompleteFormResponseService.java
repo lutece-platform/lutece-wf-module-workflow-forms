@@ -155,7 +155,7 @@ public class CompleteFormResponseService extends AbstractFormResponseService<Com
                 }
                 else
                 {
-                    LOGGER.info("Form display parent {} is not in the list.", formdisplay.getParentId( ) );
+                    LOGGER.debug("Form display parent {} is not in the list.", formdisplay.getParentId( ) );
                 }
             }
             else

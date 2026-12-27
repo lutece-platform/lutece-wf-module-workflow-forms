@@ -181,7 +181,7 @@ public final class FormResponseLinkSignature
 
         if ( !bValid )
         {
-            LOGGER.info( "Workflow forms link: expired timestamp {}", strTimestamp );
+            LOGGER.debug( "Workflow forms link: expired timestamp {}", strTimestamp );
         }
 
         return bValid;
