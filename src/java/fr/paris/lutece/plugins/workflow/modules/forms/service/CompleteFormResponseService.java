@@ -41,7 +41,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -79,6 +80,7 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 @ApplicationScoped
 @Named( "workflow-forms.taskCompleteResponseService" )
 public class CompleteFormResponseService extends AbstractFormResponseService<CompleteFormResponse> implements ICompleteFormResponseService{
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private static final String MESSAGE_APP_ERROR = "module.workflow.forms.message.app_error";
     private static final String PARAMETER_URL_RETURN = "url_return";
@@ -153,7 +155,7 @@ public class CompleteFormResponseService extends AbstractFormResponseService<Com
                 }
                 else
                 {
-                    AppLogService.info("Form display parent {} is not in the list.", formdisplay.getParentId( ) );
+                    LOGGER.info("Form display parent {} is not in the list.", formdisplay.getParentId( ) );
                 }
             }
             else

@@ -41,7 +41,8 @@ import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.signrequest.AbstractPrivateKeyAuthenticator;
 
 /**
@@ -55,6 +56,7 @@ import fr.paris.lutece.util.signrequest.AbstractPrivateKeyAuthenticator;
  */
 public final class FormResponseLinkSignature
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String PARAMETER_ID_HISTORY = "id_history";
     public static final String PARAMETER_ID_TASK = "id_task";
     public static final String PARAMETER_SIGNATURE = "signature";
@@ -179,7 +181,7 @@ public final class FormResponseLinkSignature
 
         if ( !bValid )
         {
-            AppLogService.info( "Workflow forms link: expired timestamp {}", strTimestamp );
+            LOGGER.info( "Workflow forms link: expired timestamp {}", strTimestamp );
         }
 
         return bValid;

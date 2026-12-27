@@ -52,7 +52,8 @@ import fr.paris.lutece.plugins.workflowcore.service.provider.IMarkerProvider;
 import fr.paris.lutece.plugins.workflowcore.service.provider.InfoMarker;
 import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
 import fr.paris.lutece.plugins.workflowcore.service.task.ITaskService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * This class represents a NotifyGru marker provider for the Resubmit Form task
@@ -62,6 +63,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
 @Named( ResubmitFormResponseMarkerProvider.ID )
 public class ResubmitFormResponseMarkerProvider implements IMarkerProvider
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String ID = "workflow-forms.resubmitFormResponseMarkerProvider";
 
     // Services
@@ -149,7 +151,7 @@ public class ResubmitFormResponseMarkerProvider implements IMarkerProvider
                 }
                 catch (JsonProcessingException e)
                 {
-                    AppLogService.error( e.getMessage( ) );
+                    LOGGER.error( e.getMessage( ) );
                 }
 
                 break;

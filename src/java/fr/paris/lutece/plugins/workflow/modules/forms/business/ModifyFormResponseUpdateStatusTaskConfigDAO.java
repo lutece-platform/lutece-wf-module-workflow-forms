@@ -36,7 +36,8 @@ package fr.paris.lutece.plugins.workflow.modules.forms.business;
 import java.sql.Statement;
 
 import fr.paris.lutece.plugins.workflowcore.business.config.ITaskConfigDAO;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Named;
@@ -45,6 +46,7 @@ import jakarta.inject.Named;
 @Named( "worklow-forms.modifyFormResponseUpdateStatusTaskConfigDAO" )
 public class ModifyFormResponseUpdateStatusTaskConfigDAO implements ITaskConfigDAO<ModifyFormResponseUpdateStatusTaskConfig>
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String SQL_QUERY_SELECT_ALL = "SELECT id_task, status FROM workflow_task_update_status ";
     private static final String SQL_QUERY_SELECT = SQL_QUERY_SELECT_ALL + " WHERE id_task = ?";
     private static final String SQL_QUERY_INSERT = "INSERT INTO workflow_task_update_status ( id_task,status ) VALUES ( ?,? )";
@@ -72,7 +74,7 @@ public class ModifyFormResponseUpdateStatusTaskConfigDAO implements ITaskConfigD
             daoUtil.setInt( nIndex++, configValue.getIdTask( ) );
             daoUtil.setBoolean( nIndex++, configValue.isPublished( ) );
             daoUtil.setInt( nIndex++, configValue.getIdTask( ) );
-            AppLogService.debug( configValue.isPublished( ) );
+            LOGGER.debug( configValue.isPublished( ) );
 
             daoUtil.executeUpdate( );
         }
