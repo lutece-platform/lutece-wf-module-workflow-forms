@@ -70,7 +70,8 @@ import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseC
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.task.SimpleTask;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 
 /**
@@ -81,6 +82,7 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 @Named( "workflow-forms.editFormResponseAutoUpdateTask" )
 public class EditFormResponseAutoUpdateTask extends SimpleTask
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private final IFormsTaskService _formsTaskService;
 
     @Inject
@@ -126,7 +128,7 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
         {
             // a task added to an action and never configured has nothing to write: reading its configuration threw, and the whole workflow
             // action failed with it
-            AppLogService.error( "Workflow forms : task {} writes nothing, it was never configured", getId( ) );
+            LOGGER.error( "Workflow forms : task {} writes nothing, it was never configured", getId( ) );
 
             return;
         }
@@ -202,7 +204,7 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
             {
                 // in multiform the configuration names a code and holds no question at all, and in mono-form the question may have been removed:
                 // reading one from it threw, and the whole workflow action failed with it
-                AppLogService.error( "Workflow forms : task {} writes nothing on the response {}, the form {} carries no question for {}", getId( ),
+                LOGGER.error( "Workflow forms : task {} writes nothing on the response {}, the form {} carries no question for {}", getId( ),
                         formResponse.getId( ), formResponse.getFormId( ), bMultiform ? "the code " + configValue.getCode( ) : "this configuration" );
 
                 return Collections.emptyList( );
@@ -227,7 +229,7 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
             if ( questionResponse.getQuestion( ).getEntry( ) == null )
             {
                 // a question whose entry is gone cannot be written on: reading its fields threw, and the whole action failed
-                AppLogService.error( "Workflow forms : task {} writes nothing on the response {}, the question {} has no entry any more", getId( ),
+                LOGGER.error( "Workflow forms : task {} writes nothing on the response {}, the question {} has no entry any more", getId( ),
                         formResponse.getId( ), questionResponse.getQuestion( ).getId( ) );
 
                 continue;
@@ -236,7 +238,7 @@ public class EditFormResponseAutoUpdateTask extends SimpleTask
             {
                 // the value was written even when no choice of this question carried it, giving a response that names an answer the form does
                 // not offer. Multiform makes it reachable: the forms carrying one code need not offer the same choices
-                AppLogService.error( "Workflow forms : task {} writes nothing on the response {}, the question {} offers no answer valued {}", getId( ),
+                LOGGER.error( "Workflow forms : task {} writes nothing on the response {}, the question {} offers no answer valued {}", getId( ),
                         formResponse.getId( ), questionResponse.getQuestion( ).getId( ), configValue.getResponse( ) );
 
                 continue;
