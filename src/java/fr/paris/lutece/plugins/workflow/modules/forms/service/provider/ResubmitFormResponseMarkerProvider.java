@@ -151,7 +151,7 @@ public class ResubmitFormResponseMarkerProvider implements IMarkerProvider
                 }
                 catch (JsonProcessingException e)
                 {
-                    LOGGER.error( e.getMessage( ) );
+                    LOGGER.error( "The questions of the task cannot be written in the markers: {}", e.getClass( ).getSimpleName( ) );
                 }
 
                 break;

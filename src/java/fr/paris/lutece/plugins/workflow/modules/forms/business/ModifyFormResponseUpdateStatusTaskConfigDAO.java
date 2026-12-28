@@ -74,7 +74,6 @@ public class ModifyFormResponseUpdateStatusTaskConfigDAO implements ITaskConfigD
             daoUtil.setInt( nIndex++, configValue.getIdTask( ) );
             daoUtil.setBoolean( nIndex++, configValue.isPublished( ) );
             daoUtil.setInt( nIndex++, configValue.getIdTask( ) );
-            LOGGER.debug( configValue.isPublished( ) );
 
             daoUtil.executeUpdate( );
         }
