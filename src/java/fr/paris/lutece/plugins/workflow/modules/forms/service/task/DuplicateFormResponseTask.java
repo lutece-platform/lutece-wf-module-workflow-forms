@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -63,6 +66,8 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 @Named( "workflow-forms.duplicateFormResponseTask" )
 public class DuplicateFormResponseTask extends SimpleTask
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+
 	@Inject 
     @Named( "workflow-forms.taskDuplicateFormResponseConfigService" ) 
     private ITaskConfigService _config;
@@ -182,6 +187,7 @@ public class DuplicateFormResponseTask extends SimpleTask
 			
 			if ( duplicateFile == null )
 			{
+				LOGGER.warn( "Workflow task {}: the file of the response {} cannot be read, it is missing in the copy", getId( ), response.getIdResponse( ) );
 				return null;
 			}
 			
