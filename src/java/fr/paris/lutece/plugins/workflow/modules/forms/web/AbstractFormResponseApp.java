@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.web;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -102,6 +103,10 @@ public abstract class AbstractFormResponseApp<R extends AbstractCompleteFormResp
         // signature of the canonical ids, separated: see FormResponseLinkSignature
         if ( !FormResponseLinkSignature.isRequestAuthenticated( getRequestAuthenticator( ), request ) )
         {
+            // wrong or expired signature: only the ids that are numbers are written
+            SecurityRefusalLog.log( SecurityRefusalLog.EVENT_ACCESS_DENIED, "invalid_link", SecurityRefusalLog.frontOfficeAccount( request ), request,
+                    "form_response_link:history:" + FormResponseLinkSignature.parseCanonicalId( request.getParameter( PARAMETER_ID_HISTORY ) ) + ",task:"
+                            + FormResponseLinkSignature.parseCanonicalId( request.getParameter( PARAMETER_ID_TASK ) ) );
             // Throws Exception
             _formsTaskService.setSiteMessage( request, Messages.USER_ACCESS_DENIED, SiteMessage.TYPE_STOP, request.getParameter( PARAMETER_URL_RETURN ) );
             return null;
