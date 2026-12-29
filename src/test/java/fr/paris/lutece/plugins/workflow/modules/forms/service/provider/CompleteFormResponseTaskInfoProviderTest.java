@@ -157,6 +157,30 @@ public class CompleteFormResponseTaskInfoProviderTest extends LuteceTestCase
         assertFalse( FormResponseLinkSignature.isRequestAuthenticated( authenticator( "key of another page" ), request ) );
     }
 
+    /**
+     * An action done in the back office, which has another host: the link of the user leads to the front office
+     */
+    @Test
+    public void testLinkOfAnActionOfTheBackOfficeLeadsToTheFrontOffice( ) throws Exception
+    {
+        assumeTrue( !Boolean.parseBoolean( AppPropertiesService.getProperty( "workflow-forms.base_url.use_property" ) ) );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addHeader( "Host", "admin.example.test" );
+        request.setServletPath( "/jsp/admin/plugins/forms/ManageDirectoryFormResponseDetails.jsp" );
+        TestProvider provider = newProvider( authenticator( "key of the page" ) );
+
+        System.setProperty( "lutece.prod.url", "https://front.example.test/site" );
+        try
+        {
+            String strUrl = new ObjectMapper( ).readTree( provider.getTaskResourceInfo( 1, 2, request ) ).get( "url" ).asText( );
+            assertTrue( strUrl.startsWith( "https://front.example.test/site/jsp/site/Portal.jsp" ), strUrl );
+        }
+        finally
+        {
+            System.clearProperty( "lutece.prod.url" );
+        }
+    }
+
     private static AbstractPrivateKeyAuthenticator authenticator( String strKey )
     {
         return new RequestHashAuthenticator( new Sha1HashService( ), SIGNATURE_ELEMENTS, strKey );

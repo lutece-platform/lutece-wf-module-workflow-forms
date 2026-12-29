@@ -174,7 +174,7 @@ public abstract class AbstractCompleteFormResponseTaskInfoProvider extends Abstr
     protected abstract String getMarkEntries( );
 
     /**
-     * Get the base url
+     * Get the base url. The link leads to the front office, even when the action is done in the back office, which may have another url.
      * 
      * @param request
      *            the HTTP request
@@ -186,7 +186,7 @@ public abstract class AbstractCompleteFormResponseTaskInfoProvider extends Abstr
 
         if ( request != null && !isBaseUrlFetchedInProperty( ) )
         {
-            strBaseUrl = AppPathService.getBaseUrl( request );
+            strBaseUrl = AppPathService.getProdUrl( request );
         }
         else
         {
