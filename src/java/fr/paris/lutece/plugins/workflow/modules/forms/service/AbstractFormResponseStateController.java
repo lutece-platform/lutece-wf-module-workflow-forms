@@ -266,7 +266,6 @@ public abstract class AbstractFormResponseStateController implements IChooseStat
                     + " cannot evaluate its condition: its question is not in the form of the response " + idResponse + ", the condition is taken for false" );
             return null;
         }
-        QUESTION_ERRORS.end( strKey );
         List<FormQuestionResponse> responseList = FormQuestionResponseHome.findFormQuestionResponseByResponseQuestion( idResponse, question.getId( ) );
 
         if ( CollectionUtils.isEmpty( responseList ) )
