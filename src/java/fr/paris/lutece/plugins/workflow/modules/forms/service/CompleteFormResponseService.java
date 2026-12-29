@@ -319,6 +319,10 @@ public class CompleteFormResponseService extends AbstractFormResponseService<Com
         {
             doChangeResponseState( task, config.getIdStateAfterEdition( ), completeFormResponse.getIdHistory( ), locale );
         }
+        else
+        {
+            logStateNotChanged( completeFormResponse.getIdTask( ), completeFormResponse.getIdHistory( ) );
+        }
     }
 
     @Override

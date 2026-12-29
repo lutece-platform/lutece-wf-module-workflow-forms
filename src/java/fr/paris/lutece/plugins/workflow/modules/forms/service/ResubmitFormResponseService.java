@@ -327,6 +327,10 @@ public class ResubmitFormResponseService extends AbstractFormResponseService<Res
         {
             doChangeResponseState( task, config.getIdStateAfterEdition( ), resubmitFormResponse.getIdHistory( ), locale );
         }
+        else
+        {
+            logStateNotChanged( resubmitFormResponse.getIdTask( ), resubmitFormResponse.getIdHistory( ) );
+        }
     }
 
     @Override

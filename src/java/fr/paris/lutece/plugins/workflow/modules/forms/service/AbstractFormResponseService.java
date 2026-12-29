@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -72,6 +74,8 @@ import org.apache.commons.lang3.StringUtils;
  */
 public abstract class AbstractFormResponseService<R>
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+
     @Inject
     private IStateService _stateService;
 
@@ -115,6 +119,25 @@ public abstract class AbstractFormResponseService<R>
             _workflowService.executeActionAutomatic( response.getId( ), FormResponse.RESOURCE_TYPE, action.getWorkflow( ).getId( ),
                     resourceWorkflow.getExternalParentId( ), null );
         }
+        else
+        {
+            LOGGER.error( "Task {}: the form response of the history {} was edited by the user but keeps its state, the {} no longer exists: it is to be moved by hand",
+                    task.getId( ), idHistory, state == null ? "state " + idStateAfterEdition : "action " + task.getAction( ).getId( ) );
+        }
+    }
+
+    /**
+     * Writes that the state of a response cannot be changed because its task or the configuration of its task no longer exists
+     *
+     * @param nIdTask
+     *            the id of the task
+     * @param nIdHistory
+     *            the id of the history
+     */
+    protected static void logStateNotChanged( int nIdTask, int nIdHistory )
+    {
+        LOGGER.error( "Task {}: the form response of the history {} was edited by the user but keeps its state, the task or its configuration no longer exists: it is to be moved by hand",
+                nIdTask, nIdHistory );
     }
 
     protected void doEditResponseData( HttpServletRequest request, FormResponse response, List<Question> listQuestions, int idTask, int idHistory )

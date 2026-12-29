@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -65,6 +67,7 @@ import fr.paris.lutece.util.ReferenceList;
 
 public abstract class AbstractFormResponseStateController implements IChooseStateController
 {
+    private static final RepeatedErrorLog QUESTION_ERRORS = new RepeatedErrorLog( LogManager.getLogger( ) );
     // Mark
     private static final String MARK_FORM_LIST = "form_list";
     private static final String MARK_ID_FORM = "id_form";
@@ -256,10 +259,14 @@ public abstract class AbstractFormResponseStateController implements IChooseStat
             question = config.getQuestion( );
         }
 
+        String strKey = String.valueOf( config.getIdTask( ) );
         if ( question == null )
         {
+            QUESTION_ERRORS.warnWithoutException( strKey, "The state controller of the task " + config.getIdTask( )
+                    + " cannot evaluate its condition: its question is not in the form of the response " + idResponse + ", the condition is taken for false" );
             return null;
         }
+        QUESTION_ERRORS.end( strKey );
         List<FormQuestionResponse> responseList = FormQuestionResponseHome.findFormQuestionResponseByResponseQuestion( idResponse, question.getId( ) );
 
         if ( CollectionUtils.isEmpty( responseList ) )
