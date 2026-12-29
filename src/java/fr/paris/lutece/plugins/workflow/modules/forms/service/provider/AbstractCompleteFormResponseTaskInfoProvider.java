@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service.provider;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.Date;
 
 import jakarta.inject.Inject;
@@ -58,6 +59,7 @@ import fr.paris.lutece.util.url.UrlItem;
 public abstract class AbstractCompleteFormResponseTaskInfoProvider extends AbstractTaskInfoProvider
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog NO_BASE_URL = new RepeatedErrorLog( LOGGER );
     private static final String PROPERTY_URL_RETURN = "workflow-forms.url_return";
 
     private static final String PROPERTY_BASE_URL_USE_PROPERTY = "workflow-forms.base_url.use_property";
@@ -110,7 +112,8 @@ public abstract class AbstractCompleteFormResponseTaskInfoProvider extends Abstr
             }
             else
             {
-                LOGGER.warn( "The url of the task {} for the resource history {} is left empty: no base url", nIdTask, nIdHistory );
+                // the missing properties are written by getBaseUrl
+                LOGGER.debug( "The url of the task {} for the resource history {} is left empty: no base url", nIdTask, nIdHistory );
             }
         }
 
@@ -197,8 +200,8 @@ public abstract class AbstractCompleteFormResponseTaskInfoProvider extends Abstr
             // Without a base url the link of the task cannot be built: name the missing properties in the logs
             if ( StringUtils.isBlank( strBaseUrl ) )
             {
-                LOGGER.warn( "Unable to build the url of the task: the properties {} and {} are both empty ({}={})", PROPERTY_LUTECE_BASE_URL,
-                        PROPERTY_LUTECE_PROD_URL, PROPERTY_BASE_URL_USE_PROPERTY, isBaseUrlFetchedInProperty( ) );
+                NO_BASE_URL.warnWithoutException( "url", "The link of a task is left empty in the notifications: the properties " + PROPERTY_LUTECE_BASE_URL + " and "
+                        + PROPERTY_LUTECE_PROD_URL + " are both empty (" + PROPERTY_BASE_URL_USE_PROPERTY + "=" + isBaseUrlFetchedInProperty( ) + ")" );
             }
         }
 

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -76,6 +77,7 @@ import fr.paris.lutece.util.ReferenceList;
 public class EditFormResponseTaskService implements IEditFormResponseTaskService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog CONFIG_ERRORS = new RepeatedErrorLog( LOGGER );
 
     @Inject
     @Named( "workflow-forms.editFormResponseConfigService" )
@@ -99,7 +101,7 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
         if ( config == null )
         {
             // a task added to an action and never configured offers no question to edit, instead of failing the whole action
-            LOGGER.error( "Workflow forms : task {} offers no question to edit, it was never configured", task.getId( ) );
+            CONFIG_ERRORS.errorWithoutException( "config." + task.getId( ), "Workflow forms : task " + task.getId( ) + " offers no question to edit, it was never configured" );
 
             return listFormQuestion;
         }
@@ -134,7 +136,8 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
         listFormQuestion.removeIf( question -> {
             if ( question != null && question.getEntry( ) == null )
             {
-                LOGGER.error( "Workflow forms : task {} skips the question {}, it has no entry any more", task.getId( ), question.getId( ) );
+                CONFIG_ERRORS.errorWithoutException( task.getId( ) + ".entry." + question.getId( ),
+                        "Workflow forms : task " + task.getId( ) + " skips the question " + question.getId( ) + ", it has no entry any more" );
 
                 return true;
             }
