@@ -132,9 +132,11 @@ public class FormResponseValueStateController extends AbstractFormResponseStateC
             }
             for ( Field field : question.getEntry( ).getFields( ) )
             {
-                if ( IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) )
+                // value and title are both nullable on genatt_field: a choice with no value cannot be compared and collides with the empty
+                // choice opening the list, and a missing label falls back to the value, which at least names the answer
+                if ( IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) && StringUtils.isNotEmpty( field.getValue( ) ) )
                 {
-                    refList.addItem( field.getValue( ), field.getTitle( ) );
+                    refList.addItem( field.getValue( ), StringUtils.defaultIfEmpty( field.getTitle( ), field.getValue( ) ) );
                 }
             }
         }

@@ -33,10 +33,17 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 
+import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,6 +52,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
@@ -78,6 +86,12 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final RepeatedErrorLog CONFIG_ERRORS = new RepeatedErrorLog( LOGGER );
+
+    /** {0} the answer label, {1} the number of forms producing it, {2} the number of forms carrying the code */
+    private static final String PROPERTY_ANSWER_FORM_COUNT = "module.workflow.forms.task.editFormResponse.config.answerFormCount";
+
+    /** {0} the answer label, {1} the number of different labels the forms give this value */
+    private static final String PROPERTY_ANSWER_LABEL_CONFLICT = "module.workflow.forms.task.editFormResponse.config.answerLabelConflict";
 
     @Inject
     @Named( "workflow-forms.editFormResponseConfigService" )
@@ -258,12 +272,112 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
     }
 
     @Override
-    public ReferenceList getResponseReferenceListByCode( String strCode )
+    public CodeAnswers getAnswersByCode( String strCode, Locale locale )
     {
-        // the questions carrying the code may have been removed since it was chosen: no answer to offer then, instead of failing the screen
-        List<Question> listQuestion = QuestionHome.findByCode( strCode );
+        ReferenceList refList = new ReferenceList( );
+        refList.addItem( "", "" );
 
-        return getResponseReferenceList( listQuestion.isEmpty( ) ? -1 : listQuestion.get( 0 ).getId( ) );
+        Map<String, Set<Integer>> mapFormsByValue = new LinkedHashMap<>( );
+        Map<String, Set<String>> mapLabelsByValue = new HashMap<>( );
+        // the questions carrying the code may have been removed since it was chosen: no form, no answer, instead of failing the screen
+        Set<Integer> setForm = collectAnswersByCode( strCode, mapFormsByValue, mapLabelsByValue );
+
+        for ( Map.Entry<String, Set<Integer>> entry : mapFormsByValue.entrySet( ) )
+        {
+            Set<String> setLabel = mapLabelsByValue.get( entry.getKey( ) );
+            String strLabel = setLabel.iterator( ).next( );
+
+            if ( setLabel.size( ) > 1 )
+            {
+                // the same value does not mean the same thing everywhere: whoever configures the task has to go and look, and a label
+                // picked among the others would hide that
+                strLabel = I18nService.getLocalizedString( PROPERTY_ANSWER_LABEL_CONFLICT, new Object [ ] {
+                        strLabel, setLabel.size( )
+                }, locale );
+            }
+
+            if ( entry.getValue( ).size( ) < setForm.size( ) )
+            {
+                // only the answers some forms do not produce carry the count: written on every line, it would stop being read
+                strLabel = I18nService.getLocalizedString( PROPERTY_ANSWER_FORM_COUNT, new Object [ ] {
+                        strLabel, entry.getValue( ).size( ), setForm.size( )
+                }, locale );
+            }
+
+            refList.addItem( entry.getKey( ), strLabel );
+        }
+
+        return new CodeAnswers( refList, setForm.size( ) );
+    }
+
+    /**
+     * Walks the questions carrying a code and gathers their answer choices by value. The value is the key, not the field: each form has
+     * its own fields, and the task matches the saved response on the value.
+     *
+     * @param strCode
+     *            the technical code
+     * @param mapFormsByValue
+     *            filled with, per answer value, the forms producing it, in encounter order
+     * @param mapLabelsByValue
+     *            filled with, per answer value, every label the forms give it
+     * @return the forms carrying the code
+     */
+    private Set<Integer> collectAnswersByCode( String strCode, Map<String, Set<Integer>> mapFormsByValue, Map<String, Set<String>> mapLabelsByValue )
+    {
+        Set<Integer> setForm = new HashSet<>( );
+
+        for ( Question question : QuestionHome.findByCode( strCode ) )
+        {
+            Step step = StepHome.findByPrimaryKey( question.getIdStep( ) );
+
+            if ( step == null || question.getEntry( ) == null || question.getEntry( ).getFields( ) == null )
+            {
+                // a question whose step or entry is gone says nothing about the forms producing a value
+                CONFIG_ERRORS.errorWithoutException( "code." + strCode + ".question." + question.getId( ),
+                        "Workflow forms : the question " + question.getId( ) + " carrying the code " + strCode + " cannot be read, it is left out of the answer list" );
+
+                continue;
+            }
+
+            setForm.add( step.getIdForm( ) );
+
+            for ( Field field : question.getEntry( ).getFields( ) )
+            {
+                if ( isAnswerChoice( field ) )
+                {
+                    mapFormsByValue.computeIfAbsent( field.getValue( ), v -> new HashSet<>( ) ).add( step.getIdForm( ) );
+                    // every label this value is given, not the first one met: keeping only one would show agreement where the forms disagree
+                    mapLabelsByValue.computeIfAbsent( field.getValue( ), v -> new LinkedHashSet<>( ) ).add( answerLabel( field ) );
+                }
+            }
+        }
+
+        return setForm;
+    }
+
+    /**
+     * An answer choice that can be saved: genatt_field.value is nullable, and a choice with no value cannot be saved as a response and
+     * collides with the empty choice opening the list
+     *
+     * @param field
+     *            the field
+     * @return true for an answer choice holding a value
+     */
+    static boolean isAnswerChoice( Field field )
+    {
+        return IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) && StringUtils.isNotEmpty( field.getValue( ) );
+    }
+
+    /**
+     * The label of an answer choice: genatt_field.title is nullable, and the value at least names the answer
+     *
+     * @param field
+     *            the field
+     * @return the label
+     */
+    static String answerLabel( Field field )
+    {
+        return StringUtils.defaultIfEmpty( field.getTitle( ), field.getValue( ) );
     }
 
     @Override
@@ -281,9 +395,9 @@ public class EditFormResponseTaskService implements IEditFormResponseTaskService
             }
             for ( Field field : question.getEntry( ).getFields( ) )
             {
-                if ( IEntryTypeService.FIELD_ANSWER_CHOICE.equals( field.getCode( ) ) )
+                if ( isAnswerChoice( field ) )
                 {
-                    refList.addItem( field.getValue( ), field.getTitle( ) );
+                    refList.addItem( field.getValue( ), answerLabel( field ) );
                 }
             }
         }
