@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.workflow.modules.forms.service.task;
 
 import java.util.List;
+import java.util.Locale;
 
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
@@ -93,11 +94,14 @@ public interface IEditFormResponseTaskService
     ReferenceList getResponseReferenceList( int idQuestion );
 
     /**
-     * The answers offered for a technical code, read on the first question carrying it
+     * The answers offered for a technical code, gathered over every form carrying it
      *
      * @param strCode
      *            the technical code
-     * @return the answers, starting with an empty choice; only the empty choice when no question carries the code any more
+     * @param locale
+     *            the locale of the labels
+     * @return the answers, starting with an empty choice, and the number of forms carrying the code; only the empty choice when no
+     *         question carries the code any more
      */
-    ReferenceList getResponseReferenceListByCode( String strCode );
+    CodeAnswers getAnswersByCode( String strCode, Locale locale );
 }

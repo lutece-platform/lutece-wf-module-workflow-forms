@@ -223,12 +223,14 @@ public class EditionTaskGuardsTest extends LuteceTestCase
     @Test
     public void testCodeNoQuestionCarriesOffersNoAnswer( )
     {
-        assertEquals( 1, _service.getResponseReferenceListByCode( "code_no_question_carries_edition_guards" ).size( ) );
+        CodeAnswers answers = _service.getAnswersByCode( "code_no_question_carries_edition_guards", Locale.ENGLISH );
+        assertEquals( 1, answers.getReferenceList( ).size( ) );
+        assertEquals( 0, answers.getFormCount( ) );
 
         Question question = question( "code_carried_by_question_without_entry", 0 );
         try
         {
-            assertEquals( 1, _service.getResponseReferenceListByCode( question.getCode( ) ).size( ) );
+            assertEquals( 1, _service.getAnswersByCode( question.getCode( ), Locale.ENGLISH ).getReferenceList( ).size( ) );
         }
         finally
         {

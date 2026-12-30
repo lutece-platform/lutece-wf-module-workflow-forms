@@ -51,6 +51,7 @@ import fr.paris.lutece.plugins.forms.business.QuestionHome;
 import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseConfig;
 import fr.paris.lutece.plugins.workflow.modules.forms.business.EditFormResponseConfigValue;
+import fr.paris.lutece.plugins.workflow.modules.forms.service.task.CodeAnswers;
 import fr.paris.lutece.plugins.workflow.modules.forms.service.task.IEditFormResponseTaskHistoryService;
 import fr.paris.lutece.plugins.workflow.modules.forms.service.task.IEditFormResponseTaskService;
 import fr.paris.lutece.plugins.workflow.modules.forms.service.task.IFormsTaskService;
@@ -58,6 +59,7 @@ import fr.paris.lutece.plugins.workflow.web.task.NoFormTaskComponent;
 import fr.paris.lutece.plugins.workflowcore.business.task.ITaskType;
 import fr.paris.lutece.plugins.workflowcore.service.config.ITaskConfigService;
 import fr.paris.lutece.plugins.workflowcore.service.task.ITask;
+import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -82,6 +84,10 @@ public class EditFormResponseAutoUpdateTaskComponent extends NoFormTaskComponent
     private static final String MARK_CODE_LIST = "code_list";
     // not "code": the core macro library defines a macro of that name, which would shadow the value in the templates
     private static final String MARK_SELECTED_CODE = "selected_code";
+    private static final String MARK_CODE_INFO = "code_info";
+
+    /** {0} the number of forms carrying the code */
+    private static final String PROPERTY_CODE_CARRIED_BY = "module.workflow.forms.task.editFormResponse.config.codeCarriedBy";
     private static final String MARK_RESPONSE_LIST = "response_list";
     private static final String MARK_STEP_LIST = "list_step";
 
@@ -182,7 +188,15 @@ public class EditFormResponseAutoUpdateTaskComponent extends NoFormTaskComponent
         if ( configValue.getCode( ) != null )
         {
             model.put( MARK_ID_QUESTION, configValue.getCode( ) );
-            model.put( MARK_RESPONSE_LIST, _editFormResponseTaskService.getResponseReferenceListByCode( configValue.getCode( ) ) );
+            CodeAnswers codeAnswers = _editFormResponseTaskService.getAnswersByCode( configValue.getCode( ), locale );
+            model.put( MARK_RESPONSE_LIST, codeAnswers.getReferenceList( ) );
+            if ( codeAnswers.getFormCount( ) > 1 )
+            {
+                // the code names no single form: say how many it spans, otherwise the answers read as the choices of one form
+                model.put( MARK_CODE_INFO, I18nService.getLocalizedString( PROPERTY_CODE_CARRIED_BY, new Object [ ] {
+                        codeAnswers.getFormCount( )
+                }, locale ) );
+            }
         }
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_TASK_FORM_EDITRESPONSE_CONFIG, locale, model );
